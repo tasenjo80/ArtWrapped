@@ -186,10 +186,11 @@ export function DateReview({
   }, [visible]);
 
   async function saveCurrent(): Promise<void> {
-    if (!selected || !date || !isValidDayString(date)) return;
+    if (!selected) return;
+    if (date && !isValidDayString(date)) return;
     const override: ArtworkOverride = {
-      date,
-      precision,
+      date: date || null,
+      precision: date ? precision : 'unknown',
       dateKind,
       hidden,
       favorite,
@@ -440,7 +441,7 @@ export function DateReview({
                     type="button"
                     className="primary-button review-save"
                     onClick={() => void saveCurrent()}
-                    disabled={busy || !date || !isValidDayString(date)}
+                    disabled={busy || (Boolean(date) && !isValidDayString(date))}
                   >
                     {busy ? 'Saving…' : 'Save override'}
                   </button>

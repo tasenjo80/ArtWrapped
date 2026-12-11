@@ -70,7 +70,6 @@ function sanitizeOverride(input: unknown): ArtworkOverride | null {
   const value = input as Partial<ArtworkOverride>;
   const date =
     typeof value.date === 'string' && isValidDayString(value.date) ? value.date : null;
-  if (!date) return null;
   const precision: DatePrecision =
     value.precision === 'month' || value.precision === 'year' ? value.precision : 'day';
   const dateKind: DateKind =
@@ -79,7 +78,7 @@ function sanitizeOverride(input: unknown): ArtworkOverride | null {
       : 'made';
   return {
     date,
-    precision,
+    precision: date ? precision : 'unknown',
     dateKind,
     hidden: Boolean(value.hidden),
     favorite: Boolean(value.favorite),

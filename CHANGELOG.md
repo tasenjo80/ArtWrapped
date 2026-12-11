@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Allow hiding or favouriting an undated piece without forcing a date override.
+
 ## 0.1.0 — 2026-12-11
 
 First Windows beta.
