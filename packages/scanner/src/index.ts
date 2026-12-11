@@ -395,6 +395,8 @@ async function buildArtwork(
     excluded,
     exclusionReason,
     duplicateOf: null,
+    hidden: false,
+    favorite: false,
   };
 }
 

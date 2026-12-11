@@ -50,6 +50,18 @@ export interface Artwork {
   excluded: boolean;
   exclusionReason: string | null;
   duplicateOf: string | null;
+  hidden: boolean;
+  favorite: boolean;
+}
+
+export interface ArtworkOverride {
+  date: string | null;
+  precision: DatePrecision;
+  dateKind: DateKind;
+  hidden: boolean;
+  favorite: boolean;
+  note?: string;
+  updatedAt?: string;
 }
 
 export interface LibraryIndex {
@@ -65,6 +77,7 @@ export interface LibrarySummary {
   dated: number;
   undated: number;
   captures: number;
+  hidden: number;
   excluded: number;
   years: number[];
 }

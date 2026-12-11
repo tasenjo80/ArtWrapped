@@ -29,6 +29,8 @@ export function artwork(overrides: Partial<Artwork> = {}): Artwork {
     excluded: false,
     exclusionReason: null,
     duplicateOf: null,
+    hidden: false,
+    favorite: false,
     ...overrides,
   };
 }

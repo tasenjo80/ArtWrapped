@@ -293,6 +293,8 @@ Do not build these yet. Bring them to testers and rank them after v0.1:
 - Plugin API and headless CLI renderer.
 - Browser "preview your own folder" via File System Access API.
 
+See [FEATURE-IDEAS.md](./FEATURE-IDEAS.md) for the full list with effort and tangibility.
+
 The likely first candidates are the ones that reuse existing metadata and strengthen the core narrative: style evolution, streaks/calendar, and deeper year-over-year compare.
 
 ---

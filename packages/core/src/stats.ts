@@ -1,5 +1,10 @@
-import { formatDay, formatMonth } from './dates';
-import type { Artwork, DatePrecision, LibrarySummary } from './types';
+import { formatDay, formatMonth, isValidDayString } from './dates';
+import type {
+  Artwork,
+  ArtworkOverride,
+  DatePrecision,
+  LibrarySummary,
+} from './types';
 
 export type StatId =
   | 'totalPieces'
@@ -90,7 +95,7 @@ function median(values: number[]): number | null {
 }
 
 export function computeStats(artworks: Artwork[]): WrapStats {
-  const included = artworks.filter((artwork) => !artwork.excluded);
+  const included = artworks.filter((artwork) => !artwork.excluded && !artwork.hidden);
   const monthCounts = new Map<string, number>();
   const dayCounts = new Map<string, number>();
   const shapeCounts = new Map<'square' | 'portrait' | 'landscape', number>();
@@ -287,8 +292,10 @@ export function summarizeLibrary(artworks: Artwork[]): LibrarySummary {
   const years = new Set<number>();
   let dated = 0;
   let captures = 0;
+  let hidden = 0;
 
   for (const artwork of included) {
+    if (artwork.hidden) hidden += 1;
     if (artwork.date) {
       dated += 1;
       years.add(Number(artwork.date.slice(0, 4)));
@@ -302,6 +309,7 @@ export function summarizeLibrary(artworks: Artwork[]): LibrarySummary {
     dated,
     undated: included.length - dated,
     captures,
+    hidden,
     excluded: artworks.length - included.length,
     years: Array.from(years).sort((a, b) => a - b),
   };
@@ -318,4 +326,31 @@ export function datePrecisionLabel(precision: DatePrecision): string {
     default:
       return 'unknown';
   }
+}
+
+export function applyArtworkOverride(
+  artwork: Artwork,
+  override: ArtworkOverride,
+): Artwork {
+  const next: Artwork = {
+    ...artwork,
+    hidden: override.hidden,
+    favorite: override.favorite,
+  };
+
+  if (override.date && isValidDayString(override.date)) {
+    next.date = override.date;
+    next.datePrecision =
+      override.precision === 'unknown' ? 'day' : override.precision;
+    next.dateSource = 'manual';
+    next.dateConfidence = 1;
+    next.dateKind =
+      override.dateKind === 'unknown'
+        ? artwork.isCapture
+          ? 'captured'
+          : 'made'
+        : override.dateKind;
+  }
+
+  return next;
 }
