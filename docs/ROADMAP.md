@@ -31,6 +31,8 @@ This roadmap is about turning that slice into something people can try, trust, d
 
 ## 2. Guiding sequence
 
+**Immediate next track (recommended):** the Studio Annual visual overhaul plus share cards, documented in [DESIGN-OVERHAUL.md](./DESIGN-OVERHAUL.md). Run a one-day performance benchmark in parallel. The functional phases below resume after the design-system checkpoint.
+
 1. **Make it showable** — a static demo site using the real player.
 2. **Make it trustworthy** — users must be able to correct dates before a public beta.
 3. **Make it downloadable** — Windows installer + portable ZIP + release automation.
@@ -247,7 +249,7 @@ v0.1 ships with **no network features**. That is compatible with the local-first
 - Site download CTA points at the latest GitHub Release.
 - v0.1.0 tagged and released.
 
-**Next:** Phase 4 (real libraries/performance) and the share-card phase.
+**Next:** the Studio Annual visual overhaul and share cards ([DESIGN-OVERHAUL.md](./DESIGN-OVERHAUL.md)), then Phase 4 (real libraries/performance).
 
 ---
 

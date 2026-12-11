@@ -76,6 +76,7 @@ The library:
 
 - [PLAN.md](./PLAN.md) — product and technical plan
 - [docs/ROADMAP.md](./docs/ROADMAP.md) — next steps from prototype to v1.0
+- [docs/DESIGN-OVERHAUL.md](./docs/DESIGN-OVERHAUL.md) — research and plan for the total visual overhaul
 - [docs/FEATURE-IDEAS.md](./docs/FEATURE-IDEAS.md) — full idea list with status, effort and tangibility
 - [docs/PROTOTYPE.md](./docs/PROTOTYPE.md) — what is built, run instructions, known shortcuts
 - [docs/CUSTOMIZATION.md](./docs/CUSTOMIZATION.md) — settings, themes, recipes, full example config
