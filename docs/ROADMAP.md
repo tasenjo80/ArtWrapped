@@ -1,0 +1,285 @@
+# Next Steps Roadmap
+
+Status: plan · 2026-12-11
+
+The prototype vertical slice is running: scan → metadata dating → generated show → player, with a generated demo library, 40 tests, and an Electron smoke test. See [PROTOTYPE.md](./PROTOTYPE.md).
+
+This roadmap is about turning that slice into something people can try, trust, download, and customise.
+
+---
+
+## 1. Where we are
+
+**Proven**
+- Folder scanning, EXIF/name/folder/filesystem dating, confidence, copy detection, dedupe.
+- Sketchbook-photo policy, captured/scanned date kinds, per-root config support.
+- Show engine: years, chapters, sampling, stats, compare, outro.
+- Player: Ken Burns, transitions, controls, fullscreen, speed, themes.
+- Read-only date provenance in the library view.
+- Generated demo library covering the awkward metadata cases.
+
+**Not built yet**
+- Public site and browser demo.
+- Manual date correction / hide / favourite.
+- Installer and GitHub release pipeline.
+- SQLite, incremental scanning, worker-thread scanning.
+- Full settings UI, recipes, theme editor.
+- First-run wizard, update check, telemetry.
+- Audio, accessibility pass, share/export features.
+
+---
+
+## 2. Guiding sequence
+
+1. **Make it showable** — a static demo site using the real player.
+2. **Make it trustworthy** — users must be able to correct dates before a public beta.
+3. **Make it downloadable** — Windows installer + portable ZIP + release automation.
+4. **Make it scale** — real libraries, faster rescans, stable storage.
+5. **Make it yours** — full settings, themes, recipes.
+6. **Make it responsible** — onboarding, opt-out update check + telemetry, network transparency.
+7. **Make it polished** — accessibility, audio, docs, galleries, v1.0.
+
+The order is deliberate: date trust and the demo matter more than SQLite; network features matter less than a working beta and add a trust/compliance surface, so they come after the public beta ships fully offline.
+
+---
+
+## 3. Release plan
+
+| Release | Theme | Highlights | Gate |
+|---|---|---|---|
+| **Demo site** | Show it off | Static site + interactive demo using bundled art and the real player | Demo plays start-to-finish on GitHub Pages; playground + shareable URLs |
+| **v0.1 public beta** | Trustworthy & shareable | Date review + overrides, Windows installer/portable, GitHub release, download CTA | 5 artists can scan a real folder, fix bad dates, finish a show |
+| **v0.2** | Real libraries | SQLite + incremental scan + worker, full settings, import/export | 2k-file library meets performance targets; config round-trips |
+| **v0.3** | Privacy & onboarding | First-run wizard, update checks, anonymous telemetry, network log | Opt-out E2E proves zero requests; privacy page matches reality |
+| **v1.0** | The customisable release | Theme/recipe gallery, audio, accessibility polish, docs | Stable release quality; platform decision for macOS/Linux |
+| **Post-v1** | Feature brainstorm | Style evolution, streaks, share cards, archetypes, etc. | Chosen from beta feedback, not speculation |
+
+v0.1 ships with **no network features**. That is compatible with the local-first policy and gives us time to build the update/telemetry clients carefully in v0.3. The privacy page will say so.
+
+---
+
+## 4. Phases in detail
+
+### Phase 1 — Public demo site (2–3 focused days)
+
+**Goal:** a link that shows the experience immediately, with no install.
+
+- Extract the scanner from `apps/app/src/main` into a Node-only `packages/scanner` (used by the app, tests, and the demo build script). It already has no Electron dependency.
+- Add a demo-bundle script:
+  - Scan `fixtures/demo-art`.
+  - Emit a path-safe `demo.json` (no absolute paths).
+  - Copy/convert full-size and thumbnail WebP assets into `apps/site/public/demo/`.
+  - Keep the bundle generation in CI so it cannot drift from the fixtures.
+- Scaffold `apps/site` (Vite + React) with the shared `core`, `config`, `player` packages.
+- Page structure:
+  - Hero + looping/live demo.
+  - "How dating works" section with a sample source/confidence breakdown.
+  - Theme switcher and small playground (chapters, show length, sketchbook policy simulation, pacing).
+  - Download CTA (placeholder until v0.1).
+  - Privacy, GitHub, docs.
+- Shareable demo state via URL params (`?theme=paper&chapters=quarter&sketchbook=capture-date`).
+- Deploy workflow to GitHub Pages with a configurable base path; OG image and favicon.
+- Playwright test: demo loads, plays, changes theme/chapters, ends cleanly; no requests beyond its own assets.
+
+**Done when:** the demo is live on Pages, works from a shared URL, and visually matches the app.
+
+### Phase 2 — Date review and overrides (2–3 focused days)
+
+**Goal:** make wrong dates fixable. This is the trust gate for a public beta.
+
+- Add an overrides store keyed by root + relative path:
+  - `date`, `precision` (day/month/year), `dateKind`, `hidden`, `favorite`, `note`.
+- Merge overrides after scanning; manual dates use `source: manual`, confidence 1.0.
+- Review screen:
+  - Sort/filter by unknown, low confidence, source, captured, duplicate.
+  - Show every candidate and why the chosen date won.
+  - Edit date + precision; hide from show; favourite; clear override.
+  - Search by filename.
+- Persist overrides across rescans; flag missing files instead of silently dropping overrides.
+- Show engine honours hidden pieces (excluded from art and stats) and favourites (selection bias).
+- Tests: override survival, date edits change the show, hidden affects stats, duplicate handling.
+
+**Done when:** scanning a messy real folder, every visible date can be corrected from inside the app, and the change immediately affects the show.
+
+### Phase 3 — Windows beta release (2–3 focused days)
+
+**Goal:** a downloadable v0.1.0 that people can run without a dev environment.
+
+- Add `electron-builder`:
+  - Windows NSIS installer + portable ZIP.
+  - App icon, product name, `appId`, version, license.
+  - Include `out/`, production deps (`sharp`, `exifr`, `picomatch`); verify `sharp` loads in the packaged app.
+  - Unpacked `--dir` build first, then installer; test on a clean Windows profile.
+- Add packaged-app smoke test: launch, scan `fixtures/demo-art`, play, exit.
+- GitHub setup:
+  - Repo metadata, **MIT license**, README screenshots, issue templates, changelog.
+  - CI: typecheck, tests, build, site build, smoke.
+  - Release workflow on tags: build Windows artifacts, checksums, attach to GitHub Release.
+  - Pages workflow for the site.
+- Download CTA points to the latest release. Publish a static `latest.json` for the future update checker.
+- Document unsigned-build SmartScreen warning; code signing deferred.
+
+**Done when:** a clean Windows machine can download, install (or run portable), choose the demo folder, and finish a show.
+
+**Public beta gate:** Phase 1 + 2 + 3 complete, plus 3–5 artists testing real folders.
+
+### Phase 4 — Real libraries and performance (3–4 focused days)
+
+**Goal:** a 2,000-file library is pleasant, not just survivable.
+
+- Benchmark current JSON index and full rescan at 500 / 2,000 / 5,000 files before choosing the next storage step.
+- Move persistence behind a store interface; migrate to SQLite (`better-sqlite3`) if benchmarks justify it. Add the electron-rebuild/packaging spike and rerun the packaged smoke test.
+- Incremental scan keyed on path + size + mtime:
+  - Reuse unchanged records.
+  - Remove deleted files.
+  - Preserve overrides by relative path.
+  - Clean orphan thumbnails.
+- Move scanning to a worker thread / utility process; keep cancel and progress responsive.
+- Add a scan result report: skipped, corrupt, too small, warnings.
+- Targets: 2k cold scan with thumbnails < 90 s; warm rescan < 3 s; player 60 fps; bounded memory.
+
+**Done when:** 2k files scan reliably, a rescan is near-instant, and the UI never freezes.
+
+### Phase 5 — Full customisation (3–4 focused days)
+
+**Goal:** deliver on "as customisable as possible" without turning the UI into a wall of toggles.
+
+- Settings UI with sections: Library, Dates, Show, Look, Audio, Privacy, Advanced.
+- Expose every key in the config schema; simple presets at the top, advanced JSON editor behind a disclosure.
+- Validate, reset, import, export; generate and publish the JSON Schema for editor autocomplete.
+- Theme import/export and a theme editor for colors, fonts, backdrop, effects, progress.
+- Recipe (settings + theme) import/export; ship a few built-in recipes.
+- Auto-palette mode: derive accents from artwork and interpolate between slides.
+- Site: theme/recipe gallery, each with a "preview with this recipe" demo link.
+
+**Done when:** every documented setting is reachable without hand-editing JSON, and a shared recipe reproduces the same look elsewhere.
+
+### Phase 6 — Onboarding, privacy, and network (2–3 focused days)
+
+**Goal:** first-run confidence and the only two allowed network features, done transparently.
+
+- First-run wizard: folder(s), sketchbook-photo answer, theme, artist name, and the two network toggles.
+- Update checker:
+  - Static `latest.json` on the site.
+  - Startup + 24 h check, manual "Check now", non-blocking notice, link to release.
+  - Never downloads/installs silently; independent opt-out.
+- Telemetry:
+  - Anonymous install ID, app version, OS/arch/locale, coarse events, bucketed library size, error codes.
+  - No paths, filenames, images, EXIF, user text, or precise timings.
+  - Batched queue; opt-out stops and deletes the queue; "Clear telemetry data" rotates the ID.
+  - Collector: choose a small serverless endpoint (Cloudflare Worker recommended) with documented schema and ≤ 90-day raw retention.
+- In-app Network activity panel listing endpoints and last payload.
+- Tighten CSP (remove `unsafe-inline` where possible), allowlist endpoints in CI, add opt-out E2E tests.
+- Update `docs/PRIVACY.md` and the site privacy page to match the implementation exactly.
+
+**Done when:** with both toggles off, the app makes zero requests; with them on, only the documented endpoints are contacted.
+
+### Phase 7 — v1 polish (3–4 focused days)
+
+- Accessibility: focus states, screen-reader captions, contrast, touch targets, keyboard help.
+- Optional local audio with fade/mute; never bundled licensed music.
+- Empty/error states, partial scans, missing roots, corrupt config.
+- Site docs, quick start, troubleshooting, contributing guide.
+- Theme/recipe gallery curation.
+- Decide macOS/Linux packaging and code signing; decide whether auto-install is ever in scope.
+- v1.0 acceptance pass: fresh install → scan → fix dates → play → export config.
+
+**Total estimate:** ~17–24 focused days to v1.0, plus beta feedback time. The demo and beta can be in front of people after Phases 1–3 (~7–9 days).
+
+---
+
+## 5. Why this order
+
+| Choice | Reason |
+|---|---|
+| Demo before installer | Cheapest way to get reactions; the player is already built and shared. |
+| Date review before public beta | Wrong dates are the core failure mode; users need a fix without editing files. |
+| Packaging after date review | A beta download should be usable, not just launchable. |
+| SQLite after beta | Benchmark first; beta libraries will reveal the real bottleneck. JSON may survive longer than expected. |
+| Network features after beta | Update/telemetry add trust, legal, and infrastructure work; the beta can ship fully offline. |
+| Customisation after trust | Themes are delightful; correct dates are non-negotiable. |
+| Feature brainstorm after feedback | Avoid building speculative features before real artist input. |
+
+---
+
+## 6. Recommended next sprint
+
+**Sprint 1: demo site** (2–3 days)
+
+1. Refactor scanner into `packages/scanner`; keep tests green.
+2. Add `scripts/build-demo-bundle` using the scanner + `sharp`; output `demo.json` + WebP assets.
+3. Scaffold `apps/site` with hero, demo player, and "how dating works".
+4. Add the playground (theme, chapters, length, sketchbook simulation) + URL params.
+5. Add GitHub Pages workflow and a Playwright demo test.
+6. Replace the README download placeholder with "demo" and "coming soon" until v0.1.
+
+**Definition of done:** a public URL that plays the full demo, switches themes, survives refresh with shareable settings, and has no server dependency.
+
+**Then:** Phase 2 date review — the gate to a public beta.
+
+---
+
+## 7. Decisions
+
+### Resolved
+
+| Decision | Outcome |
+|---|---|
+| License | **MIT** — [LICENSE](../LICENSE) |
+| Repo | **https://github.com/tasenjo80/ArtWrapped** |
+| Site hosting | GitHub Pages project subpath for now (`https://tasenjo80.github.io/ArtWrapped/`); custom domain later |
+| Demo art | **Generated placeholders for now**; revisit curated art before v1.0 |
+| Windows signing | **Unsigned beta**; document the SmartScreen warning |
+| Platforms | Windows-first |
+| App shell | Electron |
+
+### Still open
+
+1. **Beta network posture:** confirm v0.1 is offline-only, with update/telemetry in v0.2/v0.3 (recommended).
+2. **Beta testers:** identify 3–5 artists with real, messy folders.
+3. **Telemetry backend:** serverless collector vs self-hosted (needed by Phase 6, not now).
+4. **Custom domain:** decide before public launch, if wanted.
+
+---
+
+## 8. Beta success criteria
+
+- 5 artists scan a real folder without help.
+- ≥ 80% of files get a dated bucket with an explainable source (current demo target; real libraries may vary).
+- Every wrong date can be corrected in under 30 seconds.
+- A first show is reached in under 5 minutes from install.
+- At least 3 testers finish a show and say they would use it again.
+- No critical crashes or data-risk bugs; app remains read-only.
+- Demo site plays start-to-finish on desktop and mobile browsers.
+
+---
+
+## 9. After the beta: feature brainstorm gate
+
+Do not build these yet. Bring them to testers and rank them after v0.1:
+
+- Style evolution: January vs. December, year-over-year.
+- Streaks, drawing calendar/heatmap, longest session, most productive day.
+- Artist archetypes from work patterns.
+- Shareable Wrapped cards / short video export.
+- Medium/palette detection and color evolution.
+- Multi-year "career wrapped".
+- Favourites-driven "best of" show.
+- Gallery mode outside the Wrapped flow.
+- Theme/recipe gallery and community sharing.
+- Plugin API and headless CLI renderer.
+- Browser "preview your own folder" via File System Access API.
+
+The likely first candidates are the ones that reuse existing metadata and strengthen the core narrative: style evolution, streaks/calendar, and share cards.
+
+---
+
+## 10. Explicitly out of scope for now
+
+- Accounts, cloud sync, social feeds.
+- AI style/medium/subject analysis.
+- Auto-download/install of updates.
+- Runtime plugins.
+- macOS/Linux packaging.
+- Video export.
+- Multiple simultaneous library roots in the UI (schema supports it; prioritize later).

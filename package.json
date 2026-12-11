@@ -1,0 +1,38 @@
+{
+  "name": "artwrapped",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "A local-first Spotify Wrapped for artists",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/tasenjo80/ArtWrapped.git"
+  },
+  "homepage": "https://github.com/tasenjo80/ArtWrapped",
+  "bugs": {
+    "url": "https://github.com/tasenjo80/ArtWrapped/issues"
+  },
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "npm run dev --workspace @artwrapped/app",
+    "build": "npm run build --workspace @artwrapped/app",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "pretest": "npm run fixtures",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "fixtures": "node scripts/generate-demo-art.mjs",
+    "smoke": "npm run build && node scripts/smoke.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "piexifjs": "^1.0.6",
+    "playwright": "^1.65.2",
+    "sharp": "^0.35.6",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2"
+  }
+}
