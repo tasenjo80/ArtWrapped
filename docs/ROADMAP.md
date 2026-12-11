@@ -83,7 +83,7 @@ v0.1 ships with **no network features**. That is compatible with the local-first
 
 **Done when:** the demo is live on Pages, works from a shared URL, and visually matches the app.
 
-**Status:** built locally; Pages deployment is configured in `.github/workflows/pages.yml`. Target URL: https://tasenjo80.github.io/ArtWrapped/
+**Status:** built and live at https://tasenjo80.github.io/ArtWrapped/ (GitHub Pages workflow).
 
 ### Phase 2 — Date review and overrides (2–3 focused days)
 

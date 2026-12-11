@@ -2,6 +2,9 @@
 
 Status: **vertical slice + browser demo working** (2026-12-11)
 
+- Demo: https://tasenjo80.github.io/ArtWrapped/
+- App source: https://github.com/tasenjo80/ArtWrapped
+
 Run the app:
 
 ```powershell

@@ -247,7 +247,7 @@ artwrapped/
 | Telemetry | Anonymous event client + small collector | Opt-out; documented schema, ≤ 90-day retention (not built yet) |
 | Tests | Vitest + Playwright | Unit, integration, Electron smoke, demo E2E |
 | Packaging | electron-builder | NSIS installer + portable ZIP (not built yet) |
-| Site deploy | GitHub Actions → Pages | Static demo deploys from `main` |
+| Site deploy | GitHub Actions → Pages | Live at https://tasenjo80.github.io/ArtWrapped/ |
 
 **Native-module risk:** `sharp` is N-API-based and already works in Electron. Adding `better-sqlite3` later will require an electron-rebuild/package spike.
 

@@ -23,3 +23,5 @@ jobs:
       - run: npm test
       - run: npm run build
       - run: npm run build:site
+      - run: node node_modules/playwright/cli.js install chromium
+      - run: node scripts/site-smoke.mjs
