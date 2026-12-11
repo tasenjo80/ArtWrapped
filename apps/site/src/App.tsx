@@ -15,6 +15,7 @@ import { imageUrl, loadDemo, type DemoArtwork, type DemoBundle } from './demo';
 
 const REPO_URL = 'https://github.com/tasenjo80/ArtWrapped';
 const RELEASES_URL = `${REPO_URL}/releases`;
+const LATEST_RELEASE_URL = `${REPO_URL}/releases/latest`;
 const PRIVACY_URL = `${REPO_URL}/blob/main/docs/PRIVACY.md`;
 const CUSTOMIZATION_URL = `${REPO_URL}/blob/main/docs/CUSTOMIZATION.md`;
 const ROADMAP_URL = `${REPO_URL}/blob/main/docs/ROADMAP.md`;
@@ -296,8 +297,8 @@ export default function App(): ReactNode {
           <a className="site-icon-link" href={REPO_URL} target="_blank" rel="noreferrer" aria-label="GitHub repository">
             <IconGithub />
           </a>
-          <a className="site-small-cta" href="#download">
-            Download <span>beta soon</span>
+          <a className="site-small-cta" href={LATEST_RELEASE_URL} target="_blank" rel="noreferrer">
+            Download
           </a>
         </div>
       </header>
@@ -332,8 +333,8 @@ export default function App(): ReactNode {
                 >
                   Play the demo <IconArrow />
                 </button>
-                <a className="site-button" href="#download">
-                  Windows beta <span className="site-button-note">soon</span>
+                <a className="site-button" href={LATEST_RELEASE_URL} target="_blank" rel="noreferrer">
+                  Download for Windows
                 </a>
               </div>
               <div className="hero-note">
@@ -720,17 +721,20 @@ export default function App(): ReactNode {
         <section className="download-section" id="download">
           <div className="download-card">
             <div>
-              <div className="site-eyebrow">Next up</div>
-              <h2>The Windows beta is coming.</h2>
+              <div className="site-eyebrow">Windows · v0.1.0</div>
+              <h2>ArtWrapped 0.1 is here.</h2>
               <p>
-                The prototype runs today from source. The first unsigned build will be an
-                installer plus a portable ZIP, with the demo library included so you can try it
-                in one click. Expect a SmartScreen warning.
+                An unsigned Windows installer and portable ZIP. Expect a SmartScreen warning.
+                Pick the demo folder from the repo to try it instantly, or point it at your own
+                artwork. Read-only, local, and fully offline.
               </p>
             </div>
             <div className="download-actions">
-              <a className="site-button site-button--primary" href={RELEASES_URL} target="_blank" rel="noreferrer">
-                Follow releases <IconArrow />
+              <a className="site-button site-button--primary" href={LATEST_RELEASE_URL} target="_blank" rel="noreferrer">
+                Download for Windows <IconArrow />
+              </a>
+              <a className="site-button" href={RELEASES_URL} target="_blank" rel="noreferrer">
+                All releases
               </a>
               <button type="button" className="site-button" onClick={() => setDemoOpen(true)} disabled={!show}>
                 Play the demo

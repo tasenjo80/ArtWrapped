@@ -1,0 +1,50 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run package
+      - name: Write checksums
+        shell: pwsh
+        run: |
+          $files = Get-ChildItem release -Filter 'ArtWrapped-*-*.exe'
+          $lines = foreach ($file in $files) {
+            $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $file.FullName).Hash.ToLower()
+            "$hash  $($file.Name)"
+          }
+          $lines | Set-Content -Encoding ascii release/SHA256SUMS.txt
+          Get-Content release/SHA256SUMS.txt
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            release/ArtWrapped-*.exe
+            release/SHA256SUMS.txt
+          generate_release_notes: true
+          draft: false
+          prerelease: false
+          body: |
+            First Windows beta of ArtWrapped.
+
+            - Unsigned build: Windows SmartScreen will warn. Choose "More info" → "Run anyway" if you trust the source.
+            - Installer: `ArtWrapped-0.1.0-Setup.exe`
+            - Portable: `ArtWrapped-0.1.0-Portable.exe`
+            - SHA-256 checksums: `SHA256SUMS.txt`
+            - Fully offline. No account, no telemetry, no update client in this build.

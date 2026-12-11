@@ -1,8 +1,8 @@
 # Next Steps Roadmap
 
-Status: plan · 2026-12-11
+Status: v0.1.0 Windows beta shipped · 2026-12-11
 
-The prototype vertical slice is running and the static demo site is built (deploying from `main`). See [PROTOTYPE.md](./PROTOTYPE.md).
+The prototype vertical slice is running and the static demo site is live. v0.1.0, date review and Windows packaging are complete. See [PROTOTYPE.md](./PROTOTYPE.md).
 
 This roadmap is about turning that slice into something people can try, trust, download, and customise.
 
@@ -48,7 +48,7 @@ The order is deliberate: date trust and the demo matter more than SQLite; networ
 | Release | Theme | Highlights | Gate |
 |---|---|---|---|
 | **Demo site** | Show it off | Static site + interactive demo using bundled art and the real player | Demo plays start-to-finish on GitHub Pages; playground + shareable URLs |
-| **v0.1 public beta** | Trustworthy & shareable | Date review + overrides, Windows installer/portable, GitHub release, download CTA | 5 artists can scan a real folder, fix bad dates, finish a show |
+| **v0.1 public beta** | Trustworthy & shareable | Date review + overrides + bulk repair, Windows installer/portable, GitHub release, download CTA | **Shipped** |
 | **v0.2** | Real libraries | SQLite + incremental scan + worker, full settings, import/export | 2k-file library meets performance targets; config round-trips |
 | **v0.3** | Privacy & onboarding | First-run wizard, update checks, anonymous telemetry, network log | Opt-out E2E proves zero requests; privacy page matches reality |
 | **v1.0** | The customisable release | Theme/recipe gallery, share cards/MP4, audio, accessibility polish, docs | Stable release quality; platform decision for macOS/Linux |
@@ -87,7 +87,7 @@ v0.1 ships with **no network features**. That is compatible with the local-first
 
 ### Phase 2 — Date review and overrides (2–3 focused days)
 
-**Goal:** make wrong dates fixable. This is the trust gate for a public beta.
+**Status:** complete. Date review, overrides, hide/favourite and bulk copy repair are built and tested; v0.1.0 is packaged.
 
 - Add an overrides store keyed by root + relative path:
   - `date`, `precision` (day/month/year), `dateKind`, `hidden`, `favorite`, `note`.
@@ -107,6 +107,8 @@ v0.1 ships with **no network features**. That is compatible with the local-first
 ### Phase 3 — Windows beta release (2–3 focused days)
 
 **Goal:** a downloadable v0.1.0 that people can run without a dev environment.
+
+**Status:** complete. Installer, portable ZIP, icon and release workflow are in place; the release is unsigned.
 
 - Add `electron-builder`:
   - Windows NSIS installer + portable ZIP.
@@ -229,7 +231,7 @@ v0.1 ships with **no network features**. That is compatible with the local-first
 - GitHub Pages workflow + Playwright site smoke test added.
 - `README` now points at the live demo URL.
 
-**Sprint 2: date review and overrides** (next)
+**Sprint 2: date review and overrides — complete**
 
 - Overrides store keyed by root + relative path.
 - Review screen with source/candidate detail, date editor, hide and favourite.
@@ -237,7 +239,15 @@ v0.1 ships with **no network features**. That is compatible with the local-first
 - Show engine honours overrides, hidden pieces and favourites.
 - Tests for override survival and show/stat changes.
 
-**Then:** packaging for the v0.1 Windows beta.
+**Sprint 3: Windows beta — complete**
+
+- Electron-builder NSIS installer + portable ZIP, icon, unsigned.
+- Packaged-app smoke test passed against `release/win-unpacked`.
+- Release workflow and checksums added.
+- Site download CTA points at the latest GitHub Release.
+- v0.1.0 tagged and released.
+
+**Next:** Phase 4 (real libraries/performance) and the share-card phase.
 
 ---
 

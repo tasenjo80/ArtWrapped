@@ -256,7 +256,9 @@ function sampleProportional(
 export function getAvailableYears(artworks: Artwork[]): number[] {
   const years = new Set<number>();
   for (const artwork of artworks) {
-    if (!artwork.excluded && artwork.date) years.add(Number(artwork.date.slice(0, 4)));
+    if (!artwork.excluded && !artwork.hidden && artwork.date) {
+      years.add(Number(artwork.date.slice(0, 4)));
+    }
   }
   return Array.from(years).sort((a, b) => a - b);
 }
@@ -344,9 +346,14 @@ export function buildShow(artworks: Artwork[], options: BuildShowOptions): Show 
   const copy = { ...DEFAULT_COPY, ...options.copy };
 
   const available = artworks.filter(
-    (artwork) => !artwork.excluded && artwork.date?.startsWith(`${year}-`),
+    (artwork) =>
+      !artwork.excluded &&
+      !artwork.hidden &&
+      artwork.date?.startsWith(`${year}-`),
   );
-  const undated = artworks.filter((artwork) => !artwork.excluded && !artwork.date);
+  const undated = artworks.filter(
+    (artwork) => !artwork.excluded && !artwork.hidden && !artwork.date,
+  );
 
   let selected: Artwork[];
   if (maxPieces === 0 || available.length <= maxPieces) {
@@ -370,6 +377,20 @@ export function buildShow(artworks: Artwork[], options: BuildShowOptions): Show 
     selected = ensureEnds(pickEven(sortArtworks(available), maxPieces), sortArtworks(available), maxPieces);
   } else {
     selected = sampleProportional(available, maxPieces);
+  }
+
+  if (maxPieces > 0) {
+    const favorites = available.filter((artwork) => artwork.favorite);
+    if (favorites.length > 0) {
+      if (favorites.length >= maxPieces) {
+        selected = pickEven(sortArtworks(favorites), maxPieces);
+      } else {
+        const favoriteIds = new Set(favorites.map((artwork) => artwork.id));
+        const rest = selected.filter((artwork) => !favoriteIds.has(artwork.id));
+        selected = [...favorites, ...rest].slice(0, maxPieces);
+      }
+      selected = ensureEnds(sortArtworks(selected), sortArtworks(available), maxPieces);
+    }
   }
 
   const datedSelected = sortArtworks(selected);

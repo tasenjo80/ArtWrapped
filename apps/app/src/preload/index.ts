@@ -2,6 +2,7 @@ import { contextBridge, ipcRenderer } from 'electron';
 import type {
   ArtwrappedApi,
   Bootstrap,
+  OverrideUpdate,
   ScanProgress,
   ScanRequest,
 } from '../shared/ipc';
@@ -15,6 +16,10 @@ const api: ArtwrappedApi = {
     ipcRenderer.invoke('library:scan', request ?? {}) as Promise<LibraryIndex>,
   saveConfig: (patch: unknown) =>
     ipcRenderer.invoke('config:save', patch) as Promise<AppConfig>,
+  saveOverride: (update: OverrideUpdate) =>
+    ipcRenderer.invoke('overrides:update', update) as Promise<LibraryIndex>,
+  saveOverrides: (updates: OverrideUpdate[]) =>
+    ipcRenderer.invoke('overrides:update-many', updates) as Promise<LibraryIndex>,
   imageUrl: (artworkId: string, variant: 'thumb' | 'full') =>
     `artwrapped://${variant === 'thumb' ? 'thumb' : 'art'}/${encodeURIComponent(artworkId)}`,
   onScanProgress: (listener: (progress: ScanProgress) => void) => {

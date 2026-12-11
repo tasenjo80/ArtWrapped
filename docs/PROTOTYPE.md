@@ -1,6 +1,6 @@
 # Prototype Notes
 
-Status: **vertical slice + browser demo working** (2026-12-11)
+Status: **v0.1.0 Windows beta + browser demo** (2026-12-11)
 
 - Demo: https://tasenjo80.github.io/ArtWrapped/
 - App source: https://github.com/tasenjo80/ArtWrapped
@@ -52,7 +52,10 @@ npm run site:smoke   # builds site, previews it, tests playground + player
 - **Player**: intro, month chapters, art, stat cards, first/last compare, outro; Ken Burns, crossfades, keyboard controls, fullscreen, speed, pause.
 - **Three themes** (Playdate default, Gallery Dark, Paper) switchable from the library.
 - **Config persistence** with a Zod-validated JSON file; a handful of controls are exposed in the UI.
-- **Read-only library view** that shows the chosen date, source badge, confidence, captured status, exclusions and duplicates.
+- **Date review** — inspect candidates, edit date/precision/kind, hide, favourite, and clear overrides.
+- **Durable overrides** — stored separately in `overrides.json`, keyed by root + relative path, and re-applied after every rescan.
+- **Bulk copy repair** — detects shared creation days and can spread a group by modified time.
+- **Library view** with source badges, confidence, captured status, exclusions, hidden and favourite markers.
 - **Demo library** with EXIF, filename, folder, birthtime, camera (including a renamed camera file), mtime-copy, duplicate, undated, and tiny-file cases, plus a `manifest.json` of expected results used by the scanner integration test.
 
 ## Demo library expectations
@@ -78,7 +81,6 @@ These are known and should be addressed before a public release:
 | **Full rescan every time** | Simplicity; thumbnails are reused by hash | Incremental rescan keyed on path + size + mtime |
 | **npm workspaces** instead of pnpm | Environment has no pnpm/corepack | Switch if desired; layout is unchanged |
 | **No telemetry/update clients** | Not needed to validate the show; telemetry defaults to off in the prototype | Implement the opt-out clients and privacy page later; the config gating exists |
-| **No manual date editing** | Read-only review first | Add a date editor and "hide from show" action |
 | **One library root** in the UI | Multiple roots are in the config schema but the UI uses the first | Add root management UI |
 | **Screenshots only configurable via JSON** | Keep the first UI small | Expose in settings |
 | **`scenes.intro/chapter/outro`, `playback.loop` just wired up** | Testing foundation | Add UI toggles and tests |
@@ -109,6 +111,9 @@ The renderer never touches the filesystem directly. Images are served through a 
 
 ## Next development step
 
-The demo site and scanner extraction are built; see [ROADMAP.md](./ROADMAP.md).
+v0.1.0 is packaged and the demo is live. Follow [ROADMAP.md](./ROADMAP.md):
 
-Next: **Phase 2 — date review and overrides**, then packaging for the v0.1 Windows beta. The site deploys from `main` via GitHub Pages.
+- v0.2: real libraries (incremental scan/SQLite if benchmarks demand), full settings, import/export.
+- Phase 5b: share cards, then basic MP4.
+- v0.3: onboarding, opt-out update checks and telemetry.
+- v1.0: accessibility, audio, docs, macOS spike.

@@ -21,8 +21,8 @@ Effort remains the rough S/M/L from the original list. Tangibility is a separate
 |---|---|---|---|---|
 | Copy-aware dating | Modified-before-creation → trust modified time | S | **Built** | High |
 | Bulk-copy detector | Flag groups sharing one creation day | S–M | **Built** (warning) | High |
-| Date review screen | Inspect sources, edit dates, hide/favourite | M | **In progress** | High |
-| Bulk date fixer | Spread a group by modified time, set a month, or shift N days | M | **In progress / Sprint 2** | High |
+| Date review screen | Inspect sources, edit dates, hide/favourite | M | **Built** | High |
+| Bulk date fixer | Spread a group by modified time, set a month, or shift N days | M | **Built** (spread by mtime; month/shift next) | High |
 | Date timeline view | Strip of the year with every piece as a dot | M | New | High |
 | Year-only folder dates | `2026/singles` → weak 2026 fallback | S | **Built** | High |
 | Custom date patterns | User-defined filename/folder formats | M | New (schema exists) | High |
@@ -38,7 +38,7 @@ Effort remains the rough S/M/L from the original list. Tangibility is a separate
 
 | Idea | What it does | Effort | Status | Tangibility |
 |---|---|---|---|---|
-| Favourites and hide | Star/hide pieces | S | **In progress** | High |
+| Favourites and hide | Star/hide pieces | S | **Built** | High |
 | Multiple library roots | Combine digital, scans and phone exports | M | Deferred (schema supports it) | High–Medium |
 | Tags and series | Commission, study, OC, fan art, series | M | New | Medium |
 | Near-duplicate grouping | Use perceptual hashes for WIP/crops/re-exports | M | New (hashes stored) | Medium |
@@ -193,3 +193,53 @@ Effort remains the rough S/M/L from the original list. Tangibility is a separate
 ## Effort reality check
 
 The original S/M/L labels are optimistic for anything that adds a new screen or persists data. In this codebase, an S feature usually means 2–4 focused days once tests, docs, empty states, overrides and the demo are included; an M is closer to one to two weeks. The features marked High above are high because they reuse existing data and UI patterns, not because they are one-hour changes.
+
+---
+
+## Agent additions (shelved)
+
+These are proposals from the build side. They are deliberately **not** in the roadmap; they are parked until after v0.1 and beta feedback.
+
+### Realistic extensions
+
+| Idea | What it does | Effort | Tangibility |
+|---|---|---|---|
+| Metadata health score | One "how trustworthy is this library's dating?" summary, linking to the worst offenders | S | High |
+| Date audit timeline | Year strip where dot colour/height encodes confidence and source | S | High |
+| Rescan diff | Show new / changed / missing files before committing an index | S | High |
+| Filename pattern trainer | User highlights a date in an example filename; ArtWrapped turns it into a reusable pattern | S | High |
+| Portable show bundle | Export show + thumbnails + config as one folder/zip that runs without the original library | M | High |
+| Gallery plaque export | Museum-style labels with title, date, dimensions, medium and source note | S | High |
+| Yearbook PDF | Printable zine/PDF: cover, monthly chapters, favourites, stats | M | High |
+| Palette postcards | Postcard-sized colour studies from the year's dominant palettes | S | High |
+| Director's cut | Seeded alternate shows: chronological, random, favourites-only, one-per-month | S | High |
+| Date confidence heatmap | Calendar view of well-supported vs guessed days | S | High |
+| Drawing sessions | Cluster pieces saved within a few hours; longest sitting, most pieces in one session | M | Medium–High |
+| Smart frame / wallpaper export | Cropped 16:9 / 4:3 stills for TVs, desktops, digital frames | S | High |
+| Calendar export | `.ics` of drawing days and milestones | S | High |
+| Local gallery server | Browse a show from another device on the same LAN; no cloud, no accounts | M | Medium |
+| Watch-and-rescan diff | Tray watcher that shows new pieces and asks before adding them | M | Medium |
+| Voice-note captions | Short local note per piece; optional show captions | M | Medium |
+| Series wrapped | Treat a folder/name pattern as a series and give it its own short show | M | Medium–High |
+| Private year page | Static HTML export with no EXIF, paths or filenames | M | High |
+
+### Bigger bets
+
+| Idea | What it does | Effort | Tangibility |
+|---|---|---|---|
+| Timelapse import | Read Procreate/Photoshop timelapse exports and show the build-up before the final | M | Medium |
+| Prompt/challenge packs | Import an Inktober/prompt list and tag pieces against it | M | Medium |
+| Sketchbook page extraction | Detect paper boundaries and auto-crop photographed pages | M | Medium |
+| Smart frame playlist | Sync a year of art to a TV frame on a schedule | S–M | Medium |
+| Local watch party | Two devices on a LAN follow the same show, no server | M | Low–Medium |
+| Generative soundtrack | Derive a tiny local soundtrack from the year's palette/mood | M | Low–Medium |
+| AR mini-gallery | Place a few pieces in a room through a phone/headset | L | Low |
+| Artist horoscope | Playful "your year says…" output from real stats, clearly labelled as fun | S | Low–Medium |
+| Drawing DNA | Find visual neighbours across years and show "this looks like that" | L | Low |
+| AI studio critic | Optional local model feedback on a year's evolution | L | Low (principle) |
+| Physical zine fulfilment | Print and ship a yearbook | L | Low |
+| Collaborative wrapped | A club pools anonymous stats without exposing files | L | Low (principle/network) |
+| Stylus telemetry | Record pen pressure/time from supported tablets for real session stats | L | Low |
+| 3D studio gallery | A walkable 3D room of the year's work | L | Low |
+
+**Shelved.** No dates, no commitments; revisit only after v0.1 beta feedback.

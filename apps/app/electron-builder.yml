@@ -1,0 +1,35 @@
+appId: com.artwrapped.app
+productName: ArtWrapped
+copyright: Copyright © 2026 tasenjo80
+
+directories:
+  output: ../../release
+  buildResources: resources
+
+files:
+  - out/**/*
+  - package.json
+  - resources/icon.png
+
+asar: true
+npmRebuild: false
+
+win:
+  icon: resources/icon.ico
+  target:
+    - target: nsis
+      arch:
+        - x64
+    - target: portable
+      arch:
+        - x64
+
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  artifactName: ArtWrapped-${version}-Setup.${ext}
+
+portable:
+  artifactName: ArtWrapped-${version}-Portable.${ext}

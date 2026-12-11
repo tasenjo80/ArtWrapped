@@ -2,9 +2,13 @@
 
 A local-first "Spotify Wrapped" for artists. Point it at a folder of drawings, and it reads the dates already inside your files to play a cinematic year-in-review — your art in chronological order, with chapters, stats, and a first-vs-last finale.
 
-**Status:** working vertical-slice prototype + browser demo. Folder scan → metadata dating → generated show → player.
+**Status:** Windows beta **v0.1.0**. Folder scan → metadata dating → generated show → player, with date review, overrides and a generated demo library.
 
-**Repo:** [github.com/tasenjo80/ArtWrapped](https://github.com/tasenjo80/ArtWrapped) · **Demo:** [tasenjo80.github.io/ArtWrapped](https://tasenjo80.github.io/ArtWrapped/) · **License:** MIT
+**Repo:** [github.com/tasenjo80/ArtWrapped](https://github.com/tasenjo80/ArtWrapped) · **Demo:** [tasenjo80.github.io/ArtWrapped](https://tasenjo80.github.io/ArtWrapped/) · **Download:** [latest Windows release](https://github.com/tasenjo80/ArtWrapped/releases/latest) · **License:** MIT
+
+## Download
+
+Windows **v0.1.0** is an unsigned beta: installer and portable ZIP are on the [latest release](https://github.com/tasenjo80/ArtWrapped/releases/latest). Windows SmartScreen will warn; choose **More info → Run anyway** if you trust the source. The app is fully offline: no account, telemetry or update client in this build.
 
 ## Run it
 
@@ -23,6 +27,7 @@ npm run dev:site   # demo site at http://localhost:5173
 npm test           # date, stats, story, config and scanner tests
 npm run typecheck
 npm run build      # Electron app
+npm run package    # Windows installer + portable ZIP
 npm run build:site # static demo site
 npm run smoke      # builds + launches Electron + plays through the demo
 npm run site:smoke # builds the site, previews it, tests demo interactions
@@ -32,12 +37,18 @@ npm run site:smoke # builds the site, previews it, tests demo interactions
 
 [![ArtWrapped demo site](docs/screenshots/site-hero.png)](https://tasenjo80.github.io/ArtWrapped/)
 
-The same show, inside the app:
+The show inside the app:
 
 | | |
 |---|---|
 | ![Intro](docs/screenshots/player-intro.png) | ![Stat](docs/screenshots/player-stat.png) |
 | ![Compare](docs/screenshots/player-compare.png) | ![Outro](docs/screenshots/player-outro.png) |
+
+Date review:
+
+![Date review](docs/screenshots/date-review.png)
+
+The library:
 
 ![ArtWrapped library](docs/screenshots/library.png)
 
@@ -46,13 +57,14 @@ The same show, inside the app:
 **App**
 - **Real folder scanning** with EXIF, XMP, filename, folder, birthtime and mtime date candidates — each with a source and confidence.
 - **Copy-aware dating** — when creation time is later than modified time, the modified date wins; shared creation days are flagged as possible bulk copies.
+- **Date review and overrides** — inspect every candidate, set day/month/year, mark hidden or favourite, and preserve overrides across rescans.
+- **Bulk copy repair** — detect pieces sharing a creation day and spread them by modified time.
 - **Sketchbook photo setting** (`capture-date` / `include, use file dates` / `exclude`), camera detection and a per-folder override in config.
 - **Copy detection** (old explicit date, recent filesystem time) and **exact duplicate removal**.
 - **Year timeline** with month chapters, deterministic sampling, stat cards, and a first-vs-last comparison.
 - **Player** with Ken Burns, crossfades, keyboard controls, fullscreen, speed, progress, pause/replay.
 - **Three themes** (Playdate default, Gallery Dark, Paper), live-switchable from the library.
-- **Read-only date review** — every card shows where its date came from and how confident it is.
-- **Generated demo library** covering EXIF, filename, folder, birthtime, camera, copy, duplicate, undated and tiny-file cases.
+- **Generated demo library** covering EXIF, filename, folder, birthtime, camera (including a renamed camera file), mtime-copy, duplicate, undated and tiny-file cases.
 
 **Demo site**
 - The real player + story engine running on the generated library.

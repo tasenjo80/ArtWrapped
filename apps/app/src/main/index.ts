@@ -10,7 +10,19 @@ import {
   type AppConfig,
 } from '@artwrapped/config';
 import type { LibraryIndex } from '@artwrapped/core';
-import type { Bootstrap, ScanProgress, ScanRequest } from '../shared/ipc';
+import {
+  applyArtworkOverride,
+  isValidDayString,
+  type ArtworkOverride,
+  type DateKind,
+  type DatePrecision,
+} from '@artwrapped/core';
+import type {
+  Bootstrap,
+  OverrideUpdate,
+  ScanProgress,
+  ScanRequest,
+} from '../shared/ipc';
 import { scanLibrary } from '@artwrapped/scanner';
 
 protocol.registerSchemesAsPrivileged([
@@ -27,6 +39,8 @@ protocol.registerSchemesAsPrivileged([
 
 let config: AppConfig = defaultConfig;
 let libraryIndex: LibraryIndex | null = null;
+let rawLibraryIndex: LibraryIndex | null = null;
+let overrides: Record<string, ArtworkOverride> = {};
 let dataDir = '';
 let thumbsDir = '';
 let scanning = false;
@@ -37,6 +51,89 @@ function configPath(): string {
 
 function indexPath(): string {
   return path.join(dataDir, 'index.json');
+}
+
+function overridesPath(): string {
+  return path.join(dataDir, 'overrides.json');
+}
+
+function normalizeRoot(value: string): string {
+  return value.replace(/\\/g, '/');
+}
+
+function overrideKey(rootPath: string, relativePath: string): string {
+  return `${normalizeRoot(rootPath)}|${relativePath}`;
+}
+
+function sanitizeOverride(input: unknown): ArtworkOverride | null {
+  if (!input || typeof input !== 'object') return null;
+  const value = input as Partial<ArtworkOverride>;
+  const date =
+    typeof value.date === 'string' && isValidDayString(value.date) ? value.date : null;
+  if (!date) return null;
+  const precision: DatePrecision =
+    value.precision === 'month' || value.precision === 'year' ? value.precision : 'day';
+  const dateKind: DateKind =
+    value.dateKind === 'captured' || value.dateKind === 'scanned'
+      ? value.dateKind
+      : 'made';
+  return {
+    date,
+    precision,
+    dateKind,
+    hidden: Boolean(value.hidden),
+    favorite: Boolean(value.favorite),
+    note: typeof value.note === 'string' ? value.note.slice(0, 500) : undefined,
+    updatedAt: new Date().toISOString(),
+  };
+}
+
+function applyOverrides(raw: LibraryIndex): LibraryIndex {
+  const root = normalizeRoot(raw.rootPath);
+  const warnings = [...(raw.warnings ?? [])];
+  const present = new Set(raw.artworks.map((artwork) => artwork.relativePath));
+  const missing = Object.keys(overrides)
+    .filter(
+      (key) =>
+        key.startsWith(`${root}|`) &&
+        !present.has(key.slice(root.length + 1)),
+    )
+    .length;
+  if (missing > 0) {
+    warnings.push(
+      `${missing} saved date override${missing === 1 ? '' : 's'} refer to files no longer in this library.`,
+    );
+  }
+
+  return {
+    ...raw,
+    warnings,
+    artworks: raw.artworks.map((artwork) => {
+      const saved = overrides[overrideKey(raw.rootPath, artwork.relativePath)];
+      return saved ? applyArtworkOverride(artwork, saved) : artwork;
+    }),
+  };
+}
+
+async function persistOverrides(): Promise<void> {
+  await writeAtomic(
+    overridesPath(),
+    JSON.stringify({ version: 1, entries: overrides }, null, 2),
+  );
+}
+
+async function saveOverrideEntries(updates: OverrideUpdate[]): Promise<LibraryIndex | null> {
+  if (!rawLibraryIndex) return null;
+  for (const update of updates) {
+    if (typeof update.relativePath !== 'string' || !update.relativePath) continue;
+    const key = overrideKey(rawLibraryIndex.rootPath, update.relativePath);
+    const next = sanitizeOverride(update.override);
+    if (next) overrides[key] = next;
+    else delete overrides[key];
+  }
+  await persistOverrides();
+  libraryIndex = applyOverrides(rawLibraryIndex);
+  return libraryIndex;
 }
 
 async function writeAtomic(filePath: string, data: string): Promise<void> {
@@ -62,12 +159,22 @@ async function loadState(): Promise<void> {
   }
 
   try {
+    const raw = await fs.readFile(overridesPath(), 'utf8');
+    const parsed = JSON.parse(raw) as { entries?: Record<string, ArtworkOverride> };
+    overrides = parsed?.entries && typeof parsed.entries === 'object' ? parsed.entries : {};
+  } catch {
+    overrides = {};
+  }
+
+  try {
     const raw = await fs.readFile(indexPath(), 'utf8');
     const parsed = JSON.parse(raw) as LibraryIndex;
     if (parsed && typeof parsed.rootPath === 'string' && Array.isArray(parsed.artworks)) {
-      libraryIndex = parsed;
+      rawLibraryIndex = parsed;
+      libraryIndex = applyOverrides(parsed);
     }
   } catch {
+    rawLibraryIndex = null;
     libraryIndex = null;
   }
 }
@@ -86,9 +193,11 @@ async function loadDemoRoot(): Promise<void> {
     }),
   );
   await persistConfig();
-  if (libraryIndex?.rootPath === resolved) return;
-  libraryIndex = await scanLibrary({ rootPath: resolved, config, thumbsDir });
-  await persistIndex(libraryIndex);
+  if (rawLibraryIndex?.rootPath === resolved) return;
+  const raw = await scanLibrary({ rootPath: resolved, config, thumbsDir });
+  rawLibraryIndex = raw;
+  libraryIndex = applyOverrides(raw);
+  await persistIndex(raw);
 }
 
 async function persistIndex(index: LibraryIndex | null): Promise<void> {
@@ -170,15 +279,16 @@ function registerIpc(): void {
         await persistConfig();
       }
 
-      const index = await scanLibrary({
+      const raw = await scanLibrary({
         rootPath,
         config,
         thumbsDir,
         onProgress: (progress) => sendProgress(event.sender, progress),
       });
-      libraryIndex = index;
-      await persistIndex(index);
-      return index;
+      rawLibraryIndex = raw;
+      libraryIndex = applyOverrides(raw);
+      await persistIndex(raw);
+      return libraryIndex;
     } finally {
       scanning = false;
     }
@@ -188,6 +298,18 @@ function registerIpc(): void {
     config = parseConfig(mergeConfig(config, patch));
     await persistConfig();
     return config;
+  });
+
+  ipcMain.handle('overrides:update', async (_event, update: OverrideUpdate) => {
+    const next = await saveOverrideEntries([update]);
+    if (!next) throw new Error('Scan a library before editing dates.');
+    return next;
+  });
+
+  ipcMain.handle('overrides:update-many', async (_event, updates: OverrideUpdate[]) => {
+    const next = await saveOverrideEntries(Array.isArray(updates) ? updates : []);
+    if (!next) throw new Error('Scan a library before editing dates.');
+    return next;
   });
 
   ipcMain.handle('app:openExternal', async (_event, url: string): Promise<void> => {

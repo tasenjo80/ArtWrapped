@@ -53,6 +53,20 @@ try {
   const summary = await page.locator('.summary-panel').innerText();
   console.log('LIBRARY SUMMARY\n' + summary);
 
+  await page.getByRole('button', { name: 'Review dates' }).click();
+  await page.waitForSelector('.review-shell', { timeout: 10000 });
+  await page.waitForTimeout(500);
+  await page.screenshot({ path: path.join(outputDir, '09-date-review.png') });
+  const reviewPiece = await page.locator('.review-row.is-selected .review-row-name').innerText();
+  await page.locator('.review-form input[type="date"]').fill('2025-02-02');
+  await page.getByRole('button', { name: 'Save override' }).click();
+  await page.waitForTimeout(500);
+  const saveNotice = await page.locator('.review-notice').innerText();
+  console.log(`DATE REVIEW: saved ${reviewPiece} -> ${saveNotice}`);
+  await page.getByRole('button', { name: 'Close' }).click();
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: path.join(outputDir, '09b-library-after-override.png'), fullPage: true });
+
   await page.getByRole('button', { name: /Play the show/i }).click();
   await page.waitForSelector('.aw-player', { timeout: 10_000 });
   await page.waitForTimeout(1200);

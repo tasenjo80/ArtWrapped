@@ -14,7 +14,8 @@ import {
   type AppConfig,
 } from '@artwrapped/config';
 import { Player, type PlayerSettings } from '@artwrapped/player';
-import type { Bootstrap, ScanProgress } from '../../shared/ipc';
+import type { Bootstrap, OverrideUpdate, ScanProgress } from '../../shared/ipc';
+import { DateReview } from './DateReview';
 
 const SOURCE_LABELS: Record<string, string> = {
   exif: 'EXIF',
@@ -35,7 +36,14 @@ const MAX_PIECE_OPTIONS = [
   { value: 0, label: 'Everything' },
 ];
 
-type Filter = 'all' | 'included' | 'undated' | 'captures' | 'excluded';
+type Filter =
+  | 'all'
+  | 'included'
+  | 'undated'
+  | 'captures'
+  | 'hidden'
+  | 'favorites'
+  | 'excluded';
 
 function errorText(error: unknown): string {
   if (error instanceof Error) return error.message;
@@ -153,6 +161,7 @@ export default function App(): ReactNode {
   const [view, setView] = useState<'library' | 'player'>('library');
   const [filter, setFilter] = useState<Filter>('included');
   const [artistName, setArtistName] = useState('');
+  const [reviewOpen, setReviewOpen] = useState(false);
 
   useEffect(() => {
     let mounted = true;
@@ -258,11 +267,15 @@ export default function App(): ReactNode {
     const filtered = items.filter((artwork) => {
       switch (filter) {
         case 'included':
-          return !artwork.excluded;
+          return !artwork.excluded && !artwork.hidden;
         case 'undated':
-          return !artwork.excluded && !artwork.date;
+          return !artwork.excluded && !artwork.hidden && !artwork.date;
         case 'captures':
-          return !artwork.excluded && artwork.isCapture;
+          return !artwork.excluded && !artwork.hidden && artwork.isCapture;
+        case 'hidden':
+          return !artwork.excluded && artwork.hidden;
+        case 'favorites':
+          return !artwork.excluded && artwork.favorite;
         case 'excluded':
           return artwork.excluded;
         case 'all':
@@ -281,6 +294,26 @@ export default function App(): ReactNode {
       setConfig(next);
     } catch (saveError) {
       setError(errorText(saveError));
+    }
+  }
+
+  async function saveOverride(update: OverrideUpdate): Promise<void> {
+    try {
+      const next = await window.artwrapped.saveOverride(update);
+      setLibrary(next);
+    } catch (saveError) {
+      setError(errorText(saveError));
+      throw saveError;
+    }
+  }
+
+  async function saveOverrides(updates: OverrideUpdate[]): Promise<void> {
+    try {
+      const next = await window.artwrapped.saveOverrides(updates);
+      setLibrary(next);
+    } catch (saveError) {
+      setError(errorText(saveError));
+      throw saveError;
     }
   }
 
@@ -441,6 +474,10 @@ export default function App(): ReactNode {
                   <span className="summary-value">{summary.excluded}</span>
                   <span className="summary-label">excluded</span>
                 </div>
+                <div>
+                  <span className="summary-value">{summary.hidden}</span>
+                  <span className="summary-label">hidden</span>
+                </div>
               </div>
 
               <div className="show-controls">
@@ -553,25 +590,36 @@ export default function App(): ReactNode {
                   <div className="eyebrow">Dating, visible</div>
                   <h2 className="section-title">The pieces</h2>
                 </div>
-                <div className="filter-row">
-                  {(
-                    [
-                      ['included', 'Included'],
-                      ['undated', 'Undated'],
-                      ['captures', 'Captured'],
-                      ['excluded', 'Excluded'],
-                      ['all', 'All'],
-                    ] as Array<[Filter, string]>
-                  ).map(([key, label]) => (
-                    <button
-                      key={key}
-                      type="button"
-                      className={`filter-button${filter === key ? ' is-active' : ''}`}
-                      onClick={() => setFilter(key)}
-                    >
-                      {label}
-                    </button>
-                  ))}
+                <div className="artwork-head-actions">
+                  <button
+                    type="button"
+                    className="ghost-button review-open-button"
+                    onClick={() => setReviewOpen(true)}
+                  >
+                    Review dates
+                  </button>
+                  <div className="filter-row">
+                    {(
+                      [
+                        ['included', 'Included'],
+                        ['undated', 'Undated'],
+                        ['captures', 'Captured'],
+                        ['hidden', 'Hidden'],
+                        ['favorites', 'Favourites'],
+                        ['excluded', 'Excluded'],
+                        ['all', 'All'],
+                      ] as Array<[Filter, string]>
+                    ).map(([key, label]) => (
+                      <button
+                        key={key}
+                        type="button"
+                        className={`filter-button${filter === key ? ' is-active' : ''}`}
+                        onClick={() => setFilter(key)}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
                 </div>
               </div>
 
@@ -600,6 +648,8 @@ export default function App(): ReactNode {
                       <div className="badge-row">
                         <SourceBadge artwork={artwork} />
                         {artwork.isCapture && <span className="capture-badge">captured</span>}
+                        {artwork.hidden && <span className="capture-badge">hidden</span>}
+                        {artwork.favorite && <span className="capture-badge">favourite</span>}
                       </div>
                       <div className="artwork-name">{artwork.fileName}</div>
                     </div>
@@ -619,6 +669,16 @@ export default function App(): ReactNode {
           </>
         )}
       </main>
+
+      {reviewOpen && library && (
+        <DateReview
+          library={library}
+          imageUrl={(id, variant) => window.artwrapped.imageUrl(id, variant)}
+          onClose={() => setReviewOpen(false)}
+          onSave={saveOverride}
+          onSaveMany={saveOverrides}
+        />
+      )}
 
       {scanning && <ScanOverlay progress={progress} />}
     </div>

@@ -20,6 +20,8 @@
   "scripts": {
     "dev": "npm run dev --workspace @artwrapped/app",
     "build": "npm run build --workspace @artwrapped/app",
+    "package": "npm run package --workspace @artwrapped/app",
+    "package:dir": "npm run package:dir --workspace @artwrapped/app",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "pretest": "node scripts/apply-demo-times.mjs",
     "test": "vitest run",
@@ -35,6 +37,7 @@
     "@types/node": "^26.6.11",
     "piexifjs": "^1.0.6",
     "playwright": "^1.65.2",
+    "png-to-ico": "^3.0.2",
     "sharp": "^0.35.6",
     "tsx": "^4.23.15",
     "typescript": "^5.9.3",
