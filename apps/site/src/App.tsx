@@ -7,6 +7,7 @@ import {
 } from '@artwrapped/core';
 import {
   builtInThemes,
+  canonicalThemeId,
   defaultConfig,
   resolveTheme,
 } from '@artwrapped/config';
@@ -68,11 +69,12 @@ function readParams(): {
   year: YearOption;
 } {
   if (typeof window === 'undefined') {
-    return { theme: 'playdate', chapters: 'month', pieces: 0, sketchbook: 'capture-date', year: 'latest' };
+    return { theme: 'studio-day', chapters: 'month', pieces: 0, sketchbook: 'capture-date', year: 'latest' };
   }
   const params = new URLSearchParams(window.location.search);
-  const themeParam = params.get('theme') ?? 'playdate';
-  const theme = builtInThemes[themeParam] ? themeParam : 'playdate';
+  const themeParam = params.get('theme') ?? 'studio-day';
+  const canonical = canonicalThemeId(themeParam);
+  const theme = builtInThemes[canonical] ? canonical : 'studio-day';
   const chaptersParam = params.get('chapters');
   const chapters: ChapterOption = ['month', 'quarter', 'season', 'none'].includes(chaptersParam ?? '')
     ? (chaptersParam as ChapterOption)
@@ -153,7 +155,7 @@ export default function App(): ReactNode {
 
   useEffect(() => {
     const params = new URLSearchParams();
-    if (themeId !== 'playdate') params.set('theme', themeId);
+    if (themeId !== 'studio-day') params.set('theme', themeId);
     if (chapters !== 'month') params.set('chapters', chapters);
     if (pieces !== 0) params.set('pieces', String(pieces));
     if (sketchbook !== 'capture-date') params.set('sketchbook', sketchbook);
@@ -284,7 +286,7 @@ export default function App(): ReactNode {
           <span className="site-brand-mark">AW</span>
           <span>
             <span className="site-brand-name">ArtWrapped</span>
-            <span className="site-brand-sub">Your year in art</span>
+            <span className="site-brand-sub">A yearly art annual</span>
           </span>
         </a>
         <nav className="site-nav" aria-label="Main">
@@ -313,7 +315,10 @@ export default function App(): ReactNode {
           )}
           <div className="hero-inner">
             <div className="hero-copy">
-              <div className="site-eyebrow">Local-first · read-only · no account</div>
+              <div className="hero-issue">
+                <span className="sticker">No account</span>
+                <span className="site-eyebrow">Studio annual · vol. 01</span>
+              </div>
               <h1>
                 Your year in art,
                 <br />
@@ -344,7 +349,7 @@ export default function App(): ReactNode {
 
             <div className="hero-preview" aria-hidden={!show}>
               <div className="hero-preview-glow" />
-              <div className="hero-preview-card">
+              <div className="hero-preview-card paper-tape">
                 <div className="site-eyebrow">Demo · {displayYear}</div>
                 <div className="hero-year">{displayYear}</div>
                 <div className="hero-preview-title">{show?.title ?? 'My year in art'}</div>
@@ -749,7 +754,7 @@ export default function App(): ReactNode {
           <span className="site-brand-mark">AW</span>
           <span>
             <span className="site-brand-name">ArtWrapped</span>
-            <span className="site-brand-sub">Your year in art</span>
+            <span className="site-brand-sub">A yearly art annual</span>
           </span>
         </div>
         <div className="footer-copy">

@@ -1,0 +1,15 @@
+export const designTokens = {
+  paper: '#f6eedf',
+  paper2: '#efe2cf',
+  surface: '#fffaf1',
+  ink: '#241f1a',
+  inkSoft: '#5f5548',
+  muted: '#786a58',
+  coral: '#e85d44',
+  teal: '#2a9d8f',
+  sun: '#f3b63f',
+  lilac: '#b9a6d4',
+  fontDisplay: '"Bricolage Grotesque Variable", "Trebuchet MS", sans-serif',
+  fontBody: '"Instrument Sans Variable", "Segoe UI", system-ui, sans-serif',
+  fontMono: '"DM Mono", Consolas, monospace',
+} as const;

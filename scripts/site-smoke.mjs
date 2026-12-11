@@ -93,14 +93,14 @@ try {
   }
 
   // Pick a theme and play the demo.
-  await page.locator('.theme-swatch', { hasText: 'Paper' }).click();
+  await page.locator('.theme-swatch', { hasText: 'Gallery Paper' }).click();
   await page.waitForTimeout(300);
-  const paperSelected = await page.locator('.theme-swatch.is-active', { hasText: 'Paper' }).count();
-  if (!paperSelected) throw new Error('Paper theme did not select.');
-  await page.locator('.theme-swatch', { hasText: 'Playdate' }).click();
+  const paperSelected = await page.locator('.theme-swatch.is-active', { hasText: 'Gallery Paper' }).count();
+  if (!paperSelected) throw new Error('Gallery Paper theme did not select.');
+  await page.locator('.theme-swatch', { hasText: 'Studio Day' }).click();
   await page.waitForTimeout(300);
-  const playdateSelected = await page.locator('.theme-swatch.is-active', { hasText: 'Playdate' }).count();
-  if (!playdateSelected) throw new Error('Playdate theme did not select.');
+  const playdateSelected = await page.locator('.theme-swatch.is-active', { hasText: 'Studio Day' }).count();
+  if (!playdateSelected) throw new Error('Studio Day theme did not select.');
 
   await page.locator('.demo-stage-card .site-button').click();
   await page.waitForSelector('.aw-player', { timeout: 10_000 });

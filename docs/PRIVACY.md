@@ -103,7 +103,7 @@ A random UUID generated on first run, stored locally. It is **not** derived from
     },
     {
       "name": "show_played",
-      "props": { "piecesBucket": "40-79", "theme": "gallery-dark", "chapters": "month" }
+      "props": { "piecesBucket": "40-79", "theme": "studio-day", "chapters": "month" }
     },
     { "name": "error", "props": { "code": "THUMB_FAIL", "count": 2 } }
   ]

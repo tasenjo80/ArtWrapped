@@ -22,6 +22,7 @@ export const themeSchema = z.object({
   fonts: z.object({
     display: z.string(),
     body: z.string(),
+    mono: z.string().default('"DM Mono", Consolas, monospace'),
   }),
   backdrop: z.object({
     mode: z.enum(['blur', 'solid', 'gradient', 'none']),

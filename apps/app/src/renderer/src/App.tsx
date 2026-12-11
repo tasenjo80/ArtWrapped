@@ -112,8 +112,8 @@ function SourceBadge({ artwork }: { artwork: Artwork }): ReactNode {
 function EmptyState({ onChoose, busy }: { onChoose: () => void; busy: boolean }): ReactNode {
   return (
     <section className="empty-wrap">
-      <div className="empty-card">
-        <div className="eyebrow">Local-first · read-only</div>
+      <div className="empty-card paper-tape">
+        <div className="eyebrow">Studio annual · vol. 01</div>
         <h1 className="empty-title">
           Your year in art,
           <br />
@@ -238,7 +238,7 @@ export default function App(): ReactNode {
   }, [config, library, selectedYear]);
 
   const theme = useMemo(
-    () => resolveTheme(config?.theme ?? 'gallery-dark'),
+    () => resolveTheme(config?.theme ?? 'studio-day'),
     [config],
   );
 
@@ -383,11 +383,7 @@ export default function App(): ReactNode {
     );
   }
 
-  const themeId = !config
-    ? 'gallery-dark'
-    : typeof config.theme === 'string'
-      ? config.theme
-      : config.theme.id;
+  const themeId = resolveTheme(config?.theme ?? 'studio-day').id;
   const showSeconds = show ? estimateShowSeconds(show.scenes) : 0;
 
   return (
@@ -397,7 +393,7 @@ export default function App(): ReactNode {
           <div className="brand-mark">AW</div>
           <div>
             <div className="brand-name">ArtWrapped</div>
-            <div className="brand-sub">Your year in art</div>
+            <div className="brand-sub">A yearly art annual</div>
           </div>
         </div>
         <div className="header-meta">

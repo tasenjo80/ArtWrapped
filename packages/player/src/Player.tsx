@@ -26,6 +26,7 @@ export interface PlayerTheme {
   fonts: {
     display: string;
     body: string;
+    mono?: string;
   };
   backdrop: {
     mode: 'blur' | 'solid' | 'gradient' | 'none';
@@ -650,6 +651,7 @@ export function Player({
     '--aw-accent': theme.colors.accent,
     '--aw-font-display': theme.fonts.display,
     '--aw-font-body': theme.fonts.body,
+    '--aw-font-mono': theme.fonts.mono ?? '"DM Mono", monospace',
     '--aw-art-radius': `${theme.artwork.radius}px`,
     '--aw-art-fit': theme.artwork.fit,
     '--aw-art-shadow': `0 32px 90px rgba(0, 0, 0, ${theme.artwork.shadow})`,

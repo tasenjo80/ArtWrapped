@@ -12,10 +12,11 @@
   "dependencies": {
     "@artwrapped/config": "0.1.0",
     "@artwrapped/core": "0.1.0",
+    "@artwrapped/design": "0.1.0",
     "@artwrapped/player": "0.1.0",
-    "@fontsource/fraunces": "^5.3.1",
-    "@fontsource/fredoka": "^5.3.1",
-    "@fontsource/inter": "^5.3.1",
+    "@fontsource-variable/bricolage-grotesque": "^5.3.1",
+    "@fontsource-variable/instrument-sans": "^5.3.1",
+    "@fontsource/dm-mono": "^5.3.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },

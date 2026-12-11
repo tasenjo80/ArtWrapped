@@ -3,6 +3,7 @@ import {
   defaultConfig,
   mergeConfig,
   parseConfig,
+  resolveTheme,
   sketchbookPolicyForRoot,
 } from '../src';
 
@@ -56,5 +57,12 @@ describe('config', () => {
         playback: { artSeconds: 0 },
       }),
     ).toThrow();
+  });
+
+  it('resolves renamed themes through old aliases', () => {
+    expect(resolveTheme('playdate').id).toBe('studio-day');
+    expect(resolveTheme('paper').id).toBe('gallery-paper');
+    expect(resolveTheme('gallery-dark').id).toBe('night-studio');
+    expect(resolveTheme('studio-day').name).toBe('Studio Day');
   });
 });

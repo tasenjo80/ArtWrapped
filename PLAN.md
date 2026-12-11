@@ -167,7 +167,7 @@ Photographing a sketchbook page means the file's date is the **capture** date, n
 - Loads a bundled mini-library (~25–40 pieces) from a manifest; fabricated-but-realistic dates and a few camera-photo samples to show off the sketchbook policy.
 - Runs entirely client-side: story engine + player from the shared packages. No server, no file access, no upload, no telemetry.
 - A "Playground" panel exposes theme, chapter grouping, pacing, stat toggles, and the sketchbook policy (with simulated camera samples).
-- State is shareable via URL params, so links like `?theme=paper&chapters=quarter&sketchbook=capture-date` can be posted.
+- State is shareable via URL params, so links like `?theme=gallery-paper&chapters=quarter&sketchbook=capture-date` can be posted.
 - Optional stretch: "preview your own folder" using the File System Access API on Chromium — still 100% local, nothing uploaded.
 
 ### 7.4 Download & packaging

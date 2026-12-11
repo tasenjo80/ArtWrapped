@@ -116,7 +116,7 @@ try {
   const backOnLibrary = await page.locator('.library-title').count();
   console.log(`\nEXIT TO LIBRARY: ${backOnLibrary > 0 ? 'yes' : 'no'}`);
 
-  await page.locator('label.field', { hasText: 'Theme' }).locator('select').selectOption('paper');
+  await page.locator('label.field', { hasText: 'Theme' }).locator('select').selectOption('gallery-paper');
   await page.waitForTimeout(800);
   await page.screenshot({ path: path.join(outputDir, '07-paper-library.png'), fullPage: true });
   await page.getByRole('button', { name: /Play the show/i }).click();

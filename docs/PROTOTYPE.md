@@ -1,6 +1,6 @@
 # Prototype Notes
 
-Status: **v0.1.0 Windows beta + browser demo** (2026-12-11)
+Status: **v0.1.0 Windows beta + Studio Annual visual overhaul in progress** (2026-12-11)
 
 - Demo: https://tasenjo80.github.io/ArtWrapped/
 - App source: https://github.com/tasenjo80/ArtWrapped
@@ -50,7 +50,7 @@ npm run site:smoke   # builds site, previews it, tests playground + player
 - **Thumbnails** (1600 px WebP) and a JSON index in the app data directory.
 - **Year picker**, chapter grouping, max-piece sampling, deterministic seed, and stat generation.
 - **Player**: intro, month chapters, art, stat cards, first/last compare, outro; Ken Burns, crossfades, keyboard controls, fullscreen, speed, pause.
-- **Three themes** (Playdate default, Gallery Dark, Paper) switchable from the library.
+- **Three themes** (Studio Day default, Gallery Paper, Night Studio) switchable from the library. Old IDs are aliases.
 - **Config persistence** with a Zod-validated JSON file; a handful of controls are exposed in the UI.
 - **Date review** — inspect candidates, edit date/precision/kind, hide, favourite, and clear overrides.
 - **Durable overrides** — stored separately in `overrides.json`, keyed by root + relative path, and re-applied after every rescan.

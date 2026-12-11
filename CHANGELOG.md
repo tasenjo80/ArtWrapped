@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Studio Annual visual overhaul: Bricolage Grotesque / Instrument Sans / DM Mono, subtle paper system, editorial app/site surfaces.
+- Renamed themes to Studio Day, Gallery Paper and Night Studio; old IDs remain as aliases.
 - Allow hiding or favouriting an undated piece without forcing a date override.
 
 ## 0.1.0 — 2026-12-11

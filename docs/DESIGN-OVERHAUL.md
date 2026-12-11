@@ -1,8 +1,10 @@
 # Visual Overhaul & Redesign — Research and Plan
 
-Status: proposal · 2026-12-11
+Status: approved · 2026-12-11 · implementation in progress
 
-This document decides the next course of action after v0.1.0 and defines a complete visual overhaul across the app, player, site, brand assets, share cards and docs.
+**Approved decisions:** Studio Annual direction; Bricolage Grotesque + Instrument Sans + DM Mono; subtle paper texture; theme IDs renamed with aliases; **share cards deferred** so this cycle stays focused on visual language.
+
+This document defines the visual overhaul across the app, player, site, brand assets and docs.
 
 ---
 
@@ -10,7 +12,7 @@ This document decides the next course of action after v0.1.0 and defines a compl
 
 **Make a design-led 0.2 before starting the next functional phase.**
 
-The recommendation is a full **“Studio Annual”** redesign: a printed-yearbook/zine system for art, not a dashboard with a playful skin. The first applied output after the design foundation should be **share cards and a year poster**, because those turn the redesign into distribution.
+The recommendation is a full **“Studio Annual”** redesign: a printed-yearbook/zine system for art, not a dashboard with a playful skin. Share cards are explicitly deferred; the focus is the visual system, voice and surfaces.
 
 Run a **one-day performance benchmark** in parallel (large-library scan timing and memory), but do not start SQLite, full settings or macOS until the visual system is in place.
 
@@ -18,7 +20,6 @@ Run a **one-day performance benchmark** in parallel (large-library scan timing a
 
 - v0.1 proves the core loop; the next biggest gap is **identity and first impression**, not another setting.
 - The current UI is an accumulation of quick iterations: cream/coral Fredoka, a dark-gallery legacy, editorial site patches, and three themes that do not share a grammar.
-- Share cards are the growth loop. Designing them before the visual system would mean designing twice.
 - A token/component system makes every later feature (settings, themes, gallery, export) cheaper.
 - The app is fully usable today; desktop performance can be benchmarked now and fixed in v0.2/v0.3 without blocking the redesign.
 
@@ -28,7 +29,7 @@ Run a **one-day performance benchmark** in parallel (large-library scan timing a
 
 | Option | Selling points | Cost / risk |
 |---|---|---|
-| **A. Visual overhaul + share cards** (recommended) | Coherent identity across app/site/player; stronger beta first impression; makes the product feel “designed” rather than prototyped; share cards create distribution; design system speeds up future features; differentiates from generic Wrapped clones | ~3–4 weeks; subjective review loops; no new functional capability during the work |
+| **A. Visual overhaul** (recommended) | Coherent identity across app/site/player; stronger beta first impression; makes the product feel “designed” rather than prototyped; design system speeds up future features; differentiates from generic Wrapped clones | ~3 weeks; subjective review loops; no new functional capability during the work |
 | **B. Real-library hardening (SQLite, incremental scan, worker)** | Reliability for 2k+ libraries; faster rescans; visible performance on real folders; clears the biggest technical risk | ~1 week; invisible to demo visitors; beta libraries may be small; optimizing before feedback can target the wrong bottleneck |
 | **C. Share cards / year poster only** | Fastest growth feature; cheap to ship; tests a sharing loop; reuses current player data | ~2–4 days; would be redesigned again after A; inconsistent brand; lower perceived quality |
 | **D. Full settings + recipes + theme editor** | Delivers the “as customisable as possible” promise; community recipes; less JSON editing | ~1–2 weeks; a settings UI designed on an unfinished visual system will need rework |
@@ -129,7 +130,7 @@ Screens in question: `docs/screenshots/library.png`, `site-hero.png`, `site-demo
 
 **A yearly art annual made by the artist, for the artist.** Part studio zine, part gallery catalogue, part mixtape insert. Warm paper, three inks, cut-paper composition, hand annotations, and a clean functional layer.
 
-This is not “scrapbook UI” and not “corporate Wrapped”. The scrapbook is the **cover, chapter openers, stats spreads and share cards**; the library and date review are a clean **light table** for working with files.
+This is not “scrapbook UI” and not “corporate Wrapped”. The scrapbook is the **cover, chapter openers, stats spreads and release cards**; the library and date review are a clean **light table** for working with files.
 
 ### Three directions considered
 
@@ -171,7 +172,7 @@ Proposed trio (all open-source/OFL, available via Fontsource):
 - **Body/UI:** Instrument Sans — quiet, legible, good at 12–16px.
 - **Metadata:** DM Mono — dates, confidence, file formats, source labels.
 
-Fredoka can remain a theme-specific display option if users love it, but it should not be the core brand voice. Fraunces can remain inside the Gallery/Paper skins or be retired; the overhaul should not mix three display faces in one surface.
+Approved: **Bricolage Grotesque** display, **Instrument Sans** body/UI, **DM Mono** metadata. Fredoka and Fraunces are retired from the core surfaces; legacy themes remain only as aliases to the new skins, not as separate typographic systems.
 
 Type scale: 12 / 14 / 16 / 20 / 28 / 40 / 64 / 96 / 128; tight display tracking; body max 68ch.
 
@@ -236,7 +237,9 @@ Theme schema v2 adds optional `texture`, `shape`, `displayAlt`, `motion` tokens;
 - Download as the back cover.
 - Add a small “studio notes” / changelog page for credibility.
 
-### Share cards & poster
+### Share cards & poster (deferred)
+
+Deferred until after the visual language is locked. The system should still make them possible: scene data, tokens and export-safe layouts are prerequisites.
 
 First applied output after the system:
 
@@ -261,7 +264,7 @@ First applied output after the system:
 
 - Pick Studio Annual vs Gallery Modern vs Toybox.
 - Approve type trio, palette, texture level.
-- Three quick prototypes: player cover, library contact sheet, share card.
+- Three quick prototypes: player cover, library contact sheet, colophon/settings.
 - Audit current CSS/tokens and list hardcoded values.
 
 **Gate:** written sign-off on direction + type + share-card scope.
@@ -276,14 +279,14 @@ First applied output after the system:
 
 **Gate:** app shell, one player scene and site hero use tokens only.
 
-### Phase 2 — Player + share cards (4 days)
+### Phase 2 — Player (4 days)
 
 - Rebuild Intro, Chapter, Art, Stat, Compare, Outro with the new scene frames.
 - New motion system + reduced-motion variants.
-- Share-card renderer (DOM/canvas) for 3 sizes; poster grid.
-- Export flow: theme, watermark, privacy-safe metadata.
+- Paper textures, mono captions, cover/spread typography.
+- No share cards in this cycle.
 
-**Gate:** export a card/poster from the demo; scene screenshots match design.
+**Gate:** demo plays start-to-finish and the scene screenshots match the design.
 
 ### Phase 3 — App surfaces (4 days)
 
@@ -300,7 +303,7 @@ First applied output after the system:
 - Brand wordmark, mark, icon/favicon, OG and installer icon.
 - Regenerate README/site screenshots and docs.
 
-**Gate:** app, site and share cards visibly belong to one product.
+**Gate:** app, site and player visibly belong to one product.
 
 ### Phase 5 — QA, accessibility, migration (3 days)
 
@@ -320,12 +323,12 @@ First applied output after the system:
 
 | Risk | Mitigation |
 |---|---|
-| Redesign delays functional work | Timebox Phase 0–1; share cards are the only new feature in this cycle |
+| Redesign delays functional work | Timebox the visual cycle; no new features until the system is in place |
 | Taste debates stall progress | Decide one direction up front; use prototypes against real demo data |
 | Zine aesthetic harms usability | Imperfection only in expressive layers; functional layer follows tokens and WCAG |
 | Themes break existing configs | Schema v2 with defaults and migration; keep theme IDs |
 | Texture/motion hurts performance | CSS/SVG textures, transforms only, reduced-motion, profile low-end |
-| Share cards look like screenshots | Render from scene tokens, not player capture; design card templates separately |
+| A future share-card pass looks like screenshots | Render from scene tokens later; keep share-card layouts out of this cycle |
 | Font licensing | Use OFL Fontsource packages; document substitutions |
 | Brand still feels generic | Commission/refine a proper AW mark; avoid AI-generated visual assets |
 | Redesign before beta feedback | Run a small tester check at Phase 3; keep v0.1 available |
@@ -334,31 +337,38 @@ First applied output after the system:
 
 ## 10. Success criteria
 
-- One visual grammar across app, player, site, share cards and release assets.
+- One visual grammar across app, player, site and release assets.
 - No hardcoded visual values outside the design package.
 - WCAG AA on functional text/controls; reduced-motion mode passes.
-- Share card and A3 poster generated from the demo in under a minute.
 - Player 60fps on the demo; scan/show flows unchanged.
-- Three themes look like a family, not three products.
+- Three themes look like a family, not three products; old IDs still resolve.
 - 3–5 beta testers prefer the redesign to v0.1 and can find Play/Download/review quickly.
 - No functional regression in scan, dating, review, play or packaging.
 
 ---
 
-## 11. Open decisions
+## 11. Decisions
 
-1. **Direction:** Studio Annual (recommended), Gallery Modern, or Toybox.
-2. **Typography:** Bricolage + Instrument Sans + DM Mono, or keep Fredoka as the display face.
-3. **Theme naming:** keep `playdate`/`paper`/`gallery-dark` IDs for compatibility, or rename with aliases.
-4. **Share cards in this cycle:** yes (recommended) or defer to a separate sprint.
-5. **Texture level:** subtle paper (recommended) vs full riso/zine.
-6. **Brand mark:** refine the AW monogram in-house, or commission an artist.
-7. **Scope boundary:** redesign app + site + player + share cards; docs follow. No new analysis features this cycle.
+Resolved:
+
+- Direction: **Studio Annual**.
+- Typography: **Bricolage Grotesque + Instrument Sans + DM Mono**.
+- Texture: **subtle paper**.
+- Theme IDs: **renamed with aliases** (`studio-day`, `gallery-paper`, `night-studio`; old IDs resolve).
+- Share cards: **deferred**.
+
+Remaining implementation choices:
+
+1. **Brand mark:** refine the AW monogram in-house, or commission an artist.
+2. **Night Studio:** how fluorescent the accent should be in the dark theme.
+3. **Texture assets:** hand-made SVG doodles vs a small commissioned asset pack.
 
 ---
 
 ## 12. Recommendation
 
-Approve **Studio Annual**, the Bricolage/Instrument/DM Mono type system, and **share cards + poster** as the first applied output. Begin Phase 0 immediately. The redesign is roughly four focused weeks; the first prototype should be reviewable after one week, and the v0.1 app remains available while the 0.2 design branch is built.
+Studio Annual, the Bricolage/Instrument/DM Mono type system, subtle paper and alias-compatible theme IDs are approved. The foundation, player, app and site revisions are now in progress; share cards are intentionally deferred.
+
+The redesign remains roughly three focused weeks. The v0.1 app stays available while the 0.2 visual branch is built.
 
 This is the next best course of action because it raises perceived quality, creates the artifact people share, and turns the existing visual experiments into a system that every future feature can reuse.

@@ -121,7 +121,7 @@ Merge rules: deep merge; arrays replace; `null` removes a key. Invalid values ne
     "reducedMotion": "auto"        // auto | on | off
   },
 
-  "theme": "playdate",              // default; playdate | gallery-dark | paper
+  "theme": "studio-day",           // default; studio-day | gallery-paper | night-studio (old IDs alias)
 
   "network": {
     "offlineMode": false,          // hard-disables both clients below
@@ -234,39 +234,35 @@ A theme is JSON, resolved to CSS variables.
 
 ```jsonc
 {
-  "name": "Paper",
+  "name": "Studio Day",
   "colors": {
-    "bg": "#f4efe6",
-    "surface": "#e9e1d4",
-    "fg": "#1e1a16",
-    "muted": "#6b6258",
-    "accent": "#c2452d"
+    "bg": "#f6eedf",
+    "surface": "#fffaf1",
+    "fg": "#241f1a",
+    "muted": "#6f6253",
+    "accent": "#e85d44"
   },
-  "paletteMode": "fixed",          // fixed | auto
   "fonts": {
-    "display": "Fraunces",
-    "body": "Inter",
-    "displayFile": null,           // optional local font path
-    "bodyFile": null
+    "display": "Bricolage Grotesque Variable",
+    "body": "Instrument Sans Variable",
+    "mono": "DM Mono"
   },
-  "backdrop": { "mode": "blur", "blur": 40, "dim": 0.35 },
-  "artwork": { "fit": "contain", "radius": 6, "shadow": 0.25 },
-  "effects": { "grain": 0.06, "vignette": 0.2 },
-  "progress": "dots",
-  "customCss": null                // advanced, local only
+  "backdrop": { "mode": "solid", "blur": 64, "dim": 0.62 },
+  "artwork": { "fit": "contain", "radius": 14, "shadow": 0.14 },
+  "effects": { "grain": 0.04, "vignette": 0.04 },
+  "progress": "dots"
 }
 ```
 
 | Key | Values | Notes |
 |---|---|---|
-| `paletteMode` | `fixed` / `auto` | `auto` derives accents from each piece and interpolates |
 | `backdrop.mode` | `blur` / `solid` / `gradient` / `none` | Artwork-derived color when available |
 | `artwork.fit` | `contain` / `cover` | `contain` is the default so art is never cropped |
-| `customCss` | string | Data only, applied locally; CSP blocks remote resources |
+| `fonts.mono` | font family | Dates, source labels and metadata |
 
 Themes ship bundled, can be imported from a file, or embedded inline. Nothing in a theme executes as code.
 
-Built-ins: **Playdate** (default), Gallery Dark, Paper. Theme data currently uses the core schema fields (`colors`, `fonts`, `backdrop`, `artwork`, `effects`, `progress`); `paletteMode` and `customCss` are planned extensions.
+Built-ins: **Studio Day** (default), Gallery Paper, Night Studio. Old IDs (`playdate`, `paper`, `gallery-dark`) resolve to these as aliases. Theme data currently uses the core schema fields (`colors`, `fonts`, `backdrop`, `artwork`, `effects`, `progress`); `paletteMode` and `customCss` are planned extensions.
 
 ### Audio
 
@@ -298,7 +294,7 @@ A recipe bundles a partial config with a theme:
 {
   "name": "Night Owl",
   "description": "Dark, slow, quarter chapters.",
-  "extends": "gallery-dark",
+  "extends": "gallery-paper",
   "config": {
     "show": { "chapters": "quarter", "maxPieces": 60 },
     "playback": { "artSeconds": 6, "kenBurns": 0.6 }
@@ -318,7 +314,7 @@ A recipe bundles a partial config with a theme:
 The browser demo accepts the same keys flattened, plus `demo` controls:
 
 ```
-/demo?theme=paper&chapters=quarter&artSeconds=6&sketchbook=capture-date&seed=42
+/demo?theme=gallery-paper&chapters=quarter&artSeconds=6&sketchbook=capture-date&seed=42
 ```
 
 Params are applied last, never persisted, and produce a shareable link.

@@ -73,7 +73,7 @@ export const defaultConfig: AppConfig = {
     preload: 2,
     reducedMotion: 'auto',
   },
-  theme: 'playdate',
+  theme: 'studio-day',
   audio: {
     file: null,
     volume: 0.7,

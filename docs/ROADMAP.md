@@ -79,7 +79,7 @@ v0.1 ships with **no network features**. That is compatible with the local-first
   - Theme switcher and small playground (chapters, show length, sketchbook policy simulation, pacing).
   - Download CTA (placeholder until v0.1).
   - Privacy, GitHub, docs.
-- Shareable demo state via URL params (`?theme=paper&chapters=quarter&sketchbook=capture-date`).
+- Shareable demo state via URL params (`?theme=gallery-paper&chapters=quarter&sketchbook=capture-date`).
 - Deploy workflow to GitHub Pages with a configurable base path; OG image and favicon.
 - Playwright test: demo loads, plays, changes theme/chapters, ends cleanly; no requests beyond its own assets.
 

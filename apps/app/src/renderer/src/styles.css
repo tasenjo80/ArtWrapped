@@ -1,23 +1,6 @@
+/* App-specific layout values; palette and type come from @artwrapped/design. */
 :root {
-  color-scheme: light;
-  --bg: #fbf3e6;
-  --bg-soft: #f6ead8;
-  --surface: #fffaf0;
-  --surface-2: #f7e8d2;
-  --line: rgba(62, 48, 34, 0.12);
-  --line-strong: rgba(62, 48, 34, 0.22);
-  --fg: #2e261d;
-  --muted: #786957;
-  --muted-2: #a28f78;
-  --accent: #f25f45;
-  --accent-soft: rgba(242, 95, 69, 0.13);
-  --danger: #c34c37;
-  --display: 'Fredoka', 'Trebuchet MS', sans-serif;
-  --body: 'Inter', 'Segoe UI', system-ui, sans-serif;
-}
-
-* {
-  box-sizing: border-box;
+  --app-max: 1400px;
 }
 
 html,
@@ -1237,5 +1220,340 @@ select {
   .review-candidate-detail,
   .review-candidate .trail-chosen {
     display: none;
+  }
+}
+
+/* Studio Annual */
+
+.eyebrow {
+  font-family: var(--mono);
+  font-size: 9px;
+  font-weight: 400;
+  letter-spacing: 0.18em;
+  color: var(--coral);
+}
+
+.app {
+  background:
+    radial-gradient(ellipse at 8% -4%, rgba(243, 182, 63, 0.1), transparent 36%),
+    radial-gradient(ellipse at 94% 4%, rgba(42, 157, 143, 0.08), transparent 38%),
+    var(--paper);
+}
+
+.app-header {
+  border-bottom: 1.5px solid var(--line-strong);
+  background: color-mix(in srgb, var(--paper) 90%, transparent);
+}
+
+.brand-mark {
+  width: 42px;
+  height: 42px;
+  border: 1.5px solid var(--ink);
+  border-radius: 10px 14px 10px 12px;
+  background: var(--sun);
+  color: var(--ink);
+  box-shadow: 2px 2px 0 var(--ink);
+  transform: rotate(-2deg);
+}
+
+.brand-name {
+  font-family: var(--display);
+  font-weight: 600;
+  font-size: 20px;
+  letter-spacing: -0.03em;
+}
+
+.brand-sub {
+  font-family: var(--mono);
+  font-size: 8px;
+  letter-spacing: 0.16em;
+}
+
+.header-meta {
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 0.04em;
+}
+
+.version-pill {
+  border-radius: 2px;
+  font-family: var(--mono);
+}
+
+.empty-card {
+  position: relative;
+  border: 1.5px solid var(--ink);
+  border-radius: 6px;
+  background: var(--surface);
+  box-shadow: 8px 8px 0 rgba(36, 31, 26, 0.12);
+}
+
+.empty-card::before {
+  content: '';
+  position: absolute;
+  top: -10px;
+  left: 34px;
+  width: 72px;
+  height: 21px;
+  background: rgba(243, 182, 63, 0.55);
+  transform: rotate(-2.5deg);
+  mix-blend-mode: multiply;
+}
+
+.empty-title,
+.library-title,
+.section-title,
+.play-title {
+  font-family: var(--display);
+  font-weight: 600;
+  letter-spacing: -0.04em;
+}
+
+.empty-title {
+  font-size: clamp(42px, 6vw, 78px);
+}
+
+.empty-text {
+  color: var(--ink-soft);
+}
+
+.primary-button {
+  border: 1.5px solid var(--ink);
+  border-radius: 999px;
+  background: var(--coral);
+  color: var(--surface);
+  box-shadow: 3px 3px 0 var(--ink);
+}
+
+.primary-button:hover:not(:disabled) {
+  transform: translate(1px, 1px);
+  box-shadow: 2px 2px 0 var(--ink);
+}
+
+.ghost-button {
+  border: 1.5px solid var(--line-strong);
+  border-radius: 3px;
+  background: var(--surface);
+  color: var(--ink-soft);
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.ghost-button:hover:not(:disabled) {
+  border-color: var(--ink);
+  background: var(--paper-2);
+  color: var(--ink);
+}
+
+.summary-panel {
+  border: 1.5px solid var(--line-strong);
+  border-radius: 6px;
+  background: var(--surface);
+  box-shadow: 6px 6px 0 rgba(36, 31, 26, 0.08);
+}
+
+.summary-value {
+  font-family: var(--display);
+  font-weight: 600;
+}
+
+.summary-label {
+  font-family: var(--mono);
+  font-size: 9px;
+}
+
+.field > span {
+  font-family: var(--mono);
+  font-size: 8px;
+  letter-spacing: 0.12em;
+}
+
+.field select,
+.field input {
+  border: 1.5px solid var(--line-strong);
+  border-radius: 4px;
+  background: var(--surface);
+}
+
+.field select:focus,
+.field input:focus {
+  border-color: var(--ink);
+  box-shadow: 0 0 0 2px rgba(42, 157, 143, 0.18);
+}
+
+.filter-button {
+  border: 1px solid transparent;
+  border-radius: 3px;
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.filter-button.is-active {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--surface);
+  box-shadow: none;
+}
+
+.artwork-card {
+  border: 1.5px solid var(--line);
+  border-radius: 4px;
+  background: var(--surface);
+  box-shadow: none;
+}
+
+.artwork-card:hover {
+  border-color: var(--ink);
+  transform: translateY(-2px) rotate(-0.15deg);
+  box-shadow: 4px 4px 0 rgba(36, 31, 26, 0.1);
+}
+
+.thumb-wrap {
+  background: var(--paper-2);
+}
+
+.artwork-date {
+  font-family: var(--display);
+  font-weight: 600;
+}
+
+.artwork-name {
+  font-family: var(--mono);
+  font-size: 8px;
+}
+
+.source-badge,
+.capture-badge {
+  border-radius: 3px;
+  font-family: var(--mono);
+  font-size: 8px;
+  letter-spacing: 0.05em;
+}
+
+.notice {
+  border: 1.5px solid rgba(112, 79, 20, 0.3);
+  border-radius: 4px;
+  font-family: var(--mono);
+  font-size: 10px;
+}
+
+.review-overlay {
+  background: color-mix(in srgb, var(--paper) 78%, transparent);
+}
+
+.review-shell {
+  border: 1.5px solid var(--ink);
+  border-radius: 6px;
+  box-shadow: 10px 10px 0 rgba(36, 31, 26, 0.12);
+}
+
+.review-head {
+  border-bottom: 1.5px solid var(--line-strong);
+}
+
+.review-head h2 {
+  font-weight: 600;
+  letter-spacing: -0.04em;
+}
+
+.review-head-meta {
+  font-family: var(--mono);
+  font-size: 9px;
+}
+
+.review-bulk {
+  border-bottom: 1.5px solid var(--line-strong);
+  background: rgba(243, 182, 63, 0.12);
+}
+
+.review-bulk-card strong,
+.review-bulk-card span {
+  font-family: var(--mono);
+}
+
+.review-bulk-card strong {
+  font-size: 10px;
+}
+
+.review-bulk-card span {
+  font-size: 9px;
+}
+
+.review-list {
+  border-right: 1.5px solid var(--line-strong);
+}
+
+.review-row {
+  border-radius: 3px;
+}
+
+.review-row.is-selected {
+  border-color: var(--ink);
+  background: rgba(243, 182, 63, 0.24);
+}
+
+.review-row-date {
+  font-weight: 600;
+}
+
+.review-row-name {
+  font-family: var(--mono);
+  font-size: 8px;
+}
+
+.review-editor-head {
+  border-bottom: 1.5px solid var(--line-strong);
+}
+
+.review-editor-head h3 {
+  font-family: var(--display);
+  font-weight: 600;
+}
+
+.review-editor-date,
+.review-editor-path,
+.review-candidates-head,
+.review-notice {
+  font-family: var(--mono);
+}
+
+.review-check {
+  border: 1.5px solid var(--line);
+  border-radius: 4px;
+  background: var(--surface);
+}
+
+.review-save {
+  box-shadow: 2px 2px 0 var(--ink);
+}
+
+.review-candidate {
+  border-radius: 3px;
+  font-family: var(--mono);
+  font-size: 9px;
+}
+
+.review-candidate.is-chosen {
+  background: rgba(243, 182, 63, 0.22);
+}
+
+.scan-card {
+  border: 1.5px solid var(--ink);
+  border-radius: 6px;
+  box-shadow: 8px 8px 0 rgba(36, 31, 26, 0.14);
+}
+
+.scan-title {
+  font-family: var(--display);
+  font-weight: 600;
+}
+
+@media (max-width: 900px) {
+  .empty-card {
+    box-shadow: 4px 4px 0 rgba(36, 31, 26, 0.12);
   }
 }

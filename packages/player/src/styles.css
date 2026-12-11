@@ -110,9 +110,10 @@
 }
 
 .aw-eyebrow {
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.24em;
+  font-family: var(--aw-font-mono, monospace);
+  font-size: 10px;
+  font-weight: 400;
+  letter-spacing: 0.18em;
   text-transform: uppercase;
   color: var(--aw-muted);
 }
@@ -238,8 +239,9 @@
   width: 100%;
   max-width: min(88vw, 1600px);
   padding: 0 4px;
-  font-size: 12px;
-  letter-spacing: 0.08em;
+  font-family: var(--aw-font-mono, monospace);
+  font-size: 10px;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--aw-muted);
 }
@@ -257,8 +259,9 @@
   padding: 4px 9px 3px;
   border: 1px solid color-mix(in srgb, var(--aw-muted) 45%, transparent);
   border-radius: 999px;
-  font-size: 9px;
-  letter-spacing: 0.16em;
+  font-family: var(--aw-font-mono, monospace);
+  font-size: 8px;
+  letter-spacing: 0.14em;
 }
 
 .aw-compare {
@@ -475,8 +478,9 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 12px;
-  letter-spacing: 0.08em;
+  font-family: var(--aw-font-mono, monospace);
+  font-size: 10px;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--aw-muted);
 }
@@ -534,7 +538,8 @@
 }
 
 .aw-scene-count {
-  font-size: 11px;
+  font-family: var(--aw-font-mono, monospace);
+  font-size: 10px;
   font-variant-numeric: tabular-nums;
   letter-spacing: 0.08em;
   color: var(--aw-muted);

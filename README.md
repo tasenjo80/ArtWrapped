@@ -63,13 +63,13 @@ The library:
 - **Copy detection** (old explicit date, recent filesystem time) and **exact duplicate removal**.
 - **Year timeline** with month chapters, deterministic sampling, stat cards, and a first-vs-last comparison.
 - **Player** with Ken Burns, crossfades, keyboard controls, fullscreen, speed, progress, pause/replay.
-- **Three themes** (Playdate default, Gallery Dark, Paper), live-switchable from the library.
+- **Three themes** (Studio Day default, Gallery Paper, Night Studio), live-switchable from the library. Old `playdate` / `paper` / `gallery-dark` IDs remain as aliases.
 - **Generated demo library** covering EXIF, filename, folder, birthtime, camera (including a renamed camera file), mtime-copy, duplicate, undated and tiny-file cases.
 
 **Demo site**
 - The real player + story engine running on the generated library.
 - Playground for year, chapters, length, sketchbook policy and theme.
-- Shareable URL state (`?theme=paper&chapters=quarter&sketchbook=exclude`).
+- Shareable URL state (`?theme=gallery-paper&chapters=quarter&sketchbook=exclude`).
 - Static hosting, no server, no analytics, no uploads.
 
 ## Read
