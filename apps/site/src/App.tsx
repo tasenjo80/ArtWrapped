@@ -67,11 +67,11 @@ function readParams(): {
   year: YearOption;
 } {
   if (typeof window === 'undefined') {
-    return { theme: 'gallery-dark', chapters: 'month', pieces: 0, sketchbook: 'capture-date', year: 'latest' };
+    return { theme: 'playdate', chapters: 'month', pieces: 0, sketchbook: 'capture-date', year: 'latest' };
   }
   const params = new URLSearchParams(window.location.search);
-  const themeParam = params.get('theme') ?? 'gallery-dark';
-  const theme = builtInThemes[themeParam] ? themeParam : 'gallery-dark';
+  const themeParam = params.get('theme') ?? 'playdate';
+  const theme = builtInThemes[themeParam] ? themeParam : 'playdate';
   const chaptersParam = params.get('chapters');
   const chapters: ChapterOption = ['month', 'quarter', 'season', 'none'].includes(chaptersParam ?? '')
     ? (chaptersParam as ChapterOption)
@@ -152,7 +152,7 @@ export default function App(): ReactNode {
 
   useEffect(() => {
     const params = new URLSearchParams();
-    if (themeId !== 'gallery-dark') params.set('theme', themeId);
+    if (themeId !== 'playdate') params.set('theme', themeId);
     if (chapters !== 'month') params.set('chapters', chapters);
     if (pieces !== 0) params.set('pieces', String(pieces));
     if (sketchbook !== 'capture-date') params.set('sketchbook', sketchbook);
@@ -171,9 +171,23 @@ export default function App(): ReactNode {
 
   const eligibleArtworks = useMemo(() => {
     if (!bundle) return [];
-    return sketchbook === 'exclude'
-      ? bundle.artworks.filter((artwork) => !artwork.isCapture)
-      : bundle.artworks;
+    return bundle.artworks
+      .filter((artwork) => sketchbook !== 'exclude' || !artwork.isCapture)
+      .map((artwork) => {
+        if (sketchbook !== 'include' || !artwork.isCapture) return artwork;
+        const best = artwork.candidates
+          .filter((candidate) => candidate.source !== 'exif' && candidate.source !== 'xmp')
+          .slice()
+          .sort((a, b) => b.confidence - a.confidence)[0];
+        if (!best || best.confidence < 0.5) return artwork;
+        return {
+          ...artwork,
+          date: best.date,
+          dateSource: best.source,
+          dateConfidence: best.confidence,
+          datePrecision: best.precision,
+        };
+      });
   }, [bundle, sketchbook]);
 
   const show = useMemo(() => {
@@ -455,7 +469,7 @@ export default function App(): ReactNode {
                   onChange={(event) => setSketchbook(event.target.value as SketchbookOption)}
                 >
                   <option value="capture-date">Use capture date</option>
-                  <option value="include">Include, normal dating</option>
+                  <option value="include">Include, use file dates</option>
                   <option value="exclude">Exclude</option>
                 </select>
               </label>

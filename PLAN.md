@@ -119,7 +119,7 @@ A **recipe** = named partial config + optional theme. It is the shareable unit: 
 
 ### 5.5 Simple by default, deep on demand
 
-- First-run wizard: pick folder(s), pick year, answer "do you photograph sketchbooks?", choose theme, and confirm update checks + anonymous telemetry (both preselected, with clear opt-outs). Nothing is sent before setup is completed.
+- First-run wizard: pick folder(s), pick year, answer "do you photograph sketchbooks?", choose theme, and (once implemented) confirm update checks + anonymous telemetry with clear opt-outs. Nothing is sent before setup is completed; telemetry defaults off until then.
 - Normal settings panel exposes the common options with sensible defaults.
 - An "Advanced" tab is a schema-aware JSON editor with inline errors, revert, and export.
 - Presets exist specifically so customisation never becomes a wall of toggles.
@@ -188,7 +188,7 @@ Photographing a sketchbook page means the file's date is the **capture** date, n
 
 ### 7.6 Updates and telemetry (the only two network features)
 
-Both are presented during first-run setup, **preselected on, with a one-click opt-out**, and can be changed later in Settings → Privacy. If either is off, its client is never started.
+Both are presented during first-run setup, with a one-click opt-out once that wizard ships, and can be changed later in Settings → Privacy. If either is off, its client is never started. The prototype defaults telemetry off and has no clients yet.
 
 **Update checks**
 
@@ -274,7 +274,7 @@ The main process no longer needs a local HTTP server: the renderer talks to it o
 | 3 | Explicit filename date (`2023-05-12`, `20230512`) | 0.80 | Supports user-defined patterns |
 | 4 | Folder year/month (`/2023/05/`) | 0.65 | Weak alone, good corroboration |
 | 5 | Filesystem birthtime | 0.60 | Strong on local NTFS; resets on copy |
-| 6 | Filesystem modified time | 0.35 | Often export/copy time |
+| 6 | Filesystem modified time | 0.35 (0.62 when creation is later) | Often export/copy time; promoted when the copy signal is clear |
 | 7 | Unknown | — | Kept in an "undated" bucket |
 
 The priority order is a **setting** (`dating.priority`), as are confidence thresholds and custom date patterns.
@@ -284,7 +284,7 @@ The priority order is a **setting** (`dating.priority`), as are confidence thres
 1. Collect all candidates; persist source + confidence for each.
 2. Reject implausible dates: future, before ~1990, or before the format existed.
 3. Apply the sketchbook/capture policy when camera or scanner capture is detected.
-4. Detect copies: a recent birthtime paired with an older filename/folder date → distrust filesystem dates.
+4. Detect copies: a recent birthtime paired with an older filename/folder date → distrust filesystem dates. If creation is later than modification, treat creation as a copy time and promote the modified time.
 5. Choose the highest-confidence plausible candidate; break ties toward the earliest.
 6. Store chosen date, `dateKind` (`made` / `captured` / `scanned` / `unknown`), source, confidence.
 7. Manual overrides beat everything and survive rescans.
@@ -408,7 +408,7 @@ Given a JSON snapshot, the show can be built and played without any scanner — 
 
 **Total: roughly 2.5 focused weeks.** M0's packaging spike and M2's dating logic carry the most risk.
 
-**Built so far (prototype):** M0 without packaging; M1 scanner/config view without the wizard or incremental rescan; M2 with the capture policy; M3 player with two themes and without auto-palette/recipes; M4 story/stats with a partial settings UI; M5 demo site with playground, without packaging/privacy clients. See [docs/PROTOTYPE.md](./docs/PROTOTYPE.md).
+**Built so far (prototype):** M0 without packaging; M1 scanner/config view without the wizard or incremental rescan; M2 with the capture policy; M3 player with three themes and without auto-palette/recipes; M4 story/stats with a partial settings UI; M5 demo site with playground, without packaging/privacy clients. See [docs/PROTOTYPE.md](./docs/PROTOTYPE.md).
 
 ### v1 acceptance criteria
 

@@ -45,11 +45,12 @@ The same show, inside the app:
 
 **App**
 - **Real folder scanning** with EXIF, XMP, filename, folder, birthtime and mtime date candidates — each with a source and confidence.
-- **Sketchbook photo setting** (`capture-date` / `include` / `exclude`), camera detection and a per-folder override in config.
+- **Copy-aware dating** — when creation time is later than modified time, the modified date wins; shared creation days are flagged as possible bulk copies.
+- **Sketchbook photo setting** (`capture-date` / `include, use file dates` / `exclude`), camera detection and a per-folder override in config.
 - **Copy detection** (old explicit date, recent filesystem time) and **exact duplicate removal**.
 - **Year timeline** with month chapters, deterministic sampling, stat cards, and a first-vs-last comparison.
 - **Player** with Ken Burns, crossfades, keyboard controls, fullscreen, speed, progress, pause/replay.
-- **Two themes** (Gallery Dark, Paper), live-switchable from the library.
+- **Three themes** (Playdate default, Gallery Dark, Paper), live-switchable from the library.
 - **Read-only date review** — every card shows where its date came from and how confident it is.
 - **Generated demo library** covering EXIF, filename, folder, birthtime, camera, copy, duplicate, undated and tiny-file cases.
 

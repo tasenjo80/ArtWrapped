@@ -73,7 +73,7 @@ export const defaultConfig: AppConfig = {
     preload: 2,
     reducedMotion: 'auto',
   },
-  theme: 'gallery-dark',
+  theme: 'playdate',
   audio: {
     file: null,
     volume: 0.7,
@@ -84,7 +84,7 @@ export const defaultConfig: AppConfig = {
     offlineMode: false,
     checkForUpdates: true,
     updateChannel: 'stable',
-    telemetry: true,
+    telemetry: false,
     telemetryEndpoint: null,
   },
 };

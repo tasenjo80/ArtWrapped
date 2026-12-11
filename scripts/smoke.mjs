@@ -56,7 +56,7 @@ try {
   await page.getByRole('button', { name: /Play the show/i }).click();
   await page.waitForSelector('.aw-player', { timeout: 10_000 });
   await page.waitForTimeout(1200);
-  await page.keyboard.press('Space');
+  await page.locator('.aw-play-button').click();
   await page.waitForTimeout(400);
   await page.screenshot({ path: path.join(outputDir, '02-player-intro.png') });
 
@@ -64,7 +64,17 @@ try {
     for (let i = 0; i < max; i += 1) {
       if ((await page.locator(selector).count()) > 0) return true;
       await page.keyboard.press('ArrowRight');
-      await page.waitForTimeout(400);
+      await page.waitForTimeout(700);
+    }
+    return false;
+  }
+
+  async function pressUntilText(text, max = 60) {
+    for (let i = 0; i < max; i += 1) {
+      const body = await page.locator('.aw-player').innerText();
+      if (body.includes(text)) return true;
+      await page.keyboard.press('ArrowRight');
+      await page.waitForTimeout(700);
     }
     return false;
   }
@@ -75,10 +85,12 @@ try {
   await pressUntil('.aw-stat');
   await page.screenshot({ path: path.join(outputDir, '04-player-stat.png') });
 
-  await pressUntil('.aw-compare');
+  await pressUntilText('First to last');
+  await page.waitForTimeout(700);
   await page.screenshot({ path: path.join(outputDir, '05-player-compare.png') });
 
-  await pressUntil('.aw-outro');
+  await page.keyboard.press('ArrowRight');
+  await page.waitForSelector('.aw-outro', { timeout: 5000 });
   await page.waitForTimeout(600);
   await page.screenshot({ path: path.join(outputDir, '06-player-outro.png') });
 

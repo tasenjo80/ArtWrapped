@@ -326,6 +326,18 @@
       }
     },
     {
+      "path": "copied/recent-copy.png",
+      "note": "mtime-copy",
+      "expected": {
+        "date": "2025-03-14",
+        "source": "mtime",
+        "precision": "day",
+        "kind": "made",
+        "excluded": false,
+        "indexed": true
+      }
+    },
+    {
       "path": "Sketchbook Photos/2026/05/IMG_20260512_194200.jpg",
       "note": "camera",
       "expected": {
@@ -366,6 +378,18 @@
       "note": "camera",
       "expected": {
         "date": "2026-12-02",
+        "source": "exif",
+        "precision": "day",
+        "kind": "captured",
+        "excluded": false,
+        "indexed": true
+      }
+    },
+    {
+      "path": "Sketchbook Photos/2026/06/sketchbook-renamed.jpg",
+      "note": "camera-renamed",
+      "expected": {
+        "date": "2026-06-18",
         "source": "exif",
         "precision": "day",
         "kind": "captured",

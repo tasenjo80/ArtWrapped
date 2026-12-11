@@ -7,7 +7,9 @@ There are exactly **two** network features:
 1. **Update checks**
 2. **Anonymous telemetry**
 
-Both are offered during first-run setup, preselected on, with a one-click opt-out. Both can be disabled later in Settings → Privacy. Nothing is sent before setup is completed.
+Both are offered during first-run setup, with a one-click opt-out once that wizard ships. Both can be disabled later in Settings → Privacy. Nothing is sent before setup is completed.
+
+**Prototype default:** telemetry is **off** (`network.telemetry: false`) until the setup screen exists; no telemetry client is built yet.
 
 ---
 
@@ -26,12 +28,12 @@ Telemetry never includes artwork data or anything that could reconstruct your li
 
 ## 2. First-run choice
 
-The setup wizard shows:
+The setup wizard will show:
 
-- ☑ **Check for updates** — notify me when a new version is available.
-- ☑ **Send anonymous usage data** — help improve ArtWrapped.
+- **Check for updates** — notify me when a new version is available.
+- **Send anonymous usage data** — help improve ArtWrapped.
 
-Both are preselected, and both can be switched off before setup finishes. The choices are saved to the local config and are editable at any time. Turning telemetry off:
+In the prototype, telemetry is not built and defaults to off. When the setup screen ships, both will be presented there and can be switched off before setup finishes. Turning telemetry off:
 
 - stops the client immediately,
 - deletes any queued, unsent events,

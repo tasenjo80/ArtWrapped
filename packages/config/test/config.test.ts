@@ -16,7 +16,7 @@ describe('config', () => {
     expect(config.library.minLongEdge).toBe(200);
     expect(config.photos.sketchbook).toBe('exclude');
     expect(config.playback.artSeconds).toBe(4.5);
-    expect(config.network.telemetry).toBe(true);
+    expect(config.network.telemetry).toBe(false);
   });
 
   it('replaces arrays rather than concatenating them', () => {

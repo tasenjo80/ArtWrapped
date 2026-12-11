@@ -35,32 +35,36 @@ npm run site:smoke   # builds site, previews it, tests playground + player
 ## What the prototype does
 
 - **Electron + React** app (electron-vite), with a sandboxed preload and a typed IPC bridge.
-- **Folder picker** and recursive scan of `jpg/jpeg/png/webp/avif/gif/tif/tiff/bmp`.
+- **Folder picker** and recursive scan of `jpg/jpeg/png/webp/avif/gif/tif/tiff/bmp`, with user `include`/`exclude` globs and configurable screenshot handling (`include` / `exclude` / screen-shaped `auto`).
 - **Metadata dating** with candidates and confidence:
   - EXIF `DateTimeOriginal`, `CreateDate`
   - XMP `DateCreated`
   - filename patterns (`YYYY-MM-DD`, `YYYYMMDD`)
-  - year/month folders
+  - year/month folders and year-only fallback
   - birthtime and mtime, with copy detection
+  - creation-after-modification → modified time wins; shared creation days flagged as possible bulk copies
   - rejects future and pre-1990 dates; undated bucket otherwise
-- **Sketchbook setting** (`capture-date` / `include` / `exclude`), camera/scanner detection, per-root override in config, `dateKind` of `made` / `captured` / `scanned`.
+- **Sketchbook setting** (`capture-date` / `include, use file dates` / `exclude`), camera/scanner detection, per-root override in config, `dateKind` of `made` / `captured` / `scanned`.
 - **Dedupe** by exact content hash, keeping the best copy; perceptual hashes are stored for later.
+- **Concurrent scan** (6 files at a time) with one read per file for metadata, hashes and thumbnails.
 - **Thumbnails** (1600 px WebP) and a JSON index in the app data directory.
 - **Year picker**, chapter grouping, max-piece sampling, deterministic seed, and stat generation.
 - **Player**: intro, month chapters, art, stat cards, first/last compare, outro; Ken Burns, crossfades, keyboard controls, fullscreen, speed, pause.
-- **Two themes** (Gallery Dark, Paper) switchable from the library.
+- **Three themes** (Playdate default, Gallery Dark, Paper) switchable from the library.
 - **Config persistence** with a Zod-validated JSON file; a handful of controls are exposed in the UI.
 - **Read-only library view** that shows the chosen date, source badge, confidence, captured status, exclusions and duplicates.
-- **Demo library** with EXIF, filename, folder, birthtime, camera, copy, duplicate, undated, and tiny-file cases, plus a `manifest.json` of expected results used by the scanner integration test.
+- **Demo library** with EXIF, filename, folder, birthtime, camera (including a renamed camera file), mtime-copy, duplicate, undated, and tiny-file cases, plus a `manifest.json` of expected results used by the scanner integration test.
 
 ## Demo library expectations
 
 `fixtures/demo-art/manifest.json` is the source of truth. In short:
 
-- 35 indexed files: 32 dated, 2 undated, 1 exact duplicate (excluded).
-- 4 camera photos in `Sketchbook Photos/` marked as captured.
+- 37 indexed files: 36 included (34 dated, 2 undated) and 1 exact duplicate (excluded).
+- 5 camera photos in `Sketchbook Photos/` marked as captured.
+- 1 copied file with a fresh creation time but old modified time (`recent-copy.png`) dated by modified time.
+- 1 renamed camera photo to demonstrate the `include` vs `capture-date` policy.
 - 1 file dated only by filename, 3 by folder, 1 by filesystem birthtime.
-- 1 file copied in 2026 but dated 2024 by EXIF.
+- 1 EXIF copy from 2024 with recent filesystem times.
 - 1 tiny file skipped by the minimum-size rule.
 - Years: 2024, 2025, 2026. The default show uses 2026.
 
@@ -73,7 +77,7 @@ These are known and should be addressed before a public release:
 | **JSON index cache** instead of SQLite | No native-module rebuild friction while proving the scanner/player | Move behind a store interface and swap in `better-sqlite3` |
 | **Full rescan every time** | Simplicity; thumbnails are reused by hash | Incremental rescan keyed on path + size + mtime |
 | **npm workspaces** instead of pnpm | Environment has no pnpm/corepack | Switch if desired; layout is unchanged |
-| **No telemetry/update clients** | Not needed to validate the show | Implement the opt-out clients and privacy page later; config keys already exist |
+| **No telemetry/update clients** | Not needed to validate the show; telemetry defaults to off in the prototype | Implement the opt-out clients and privacy page later; the config gating exists |
 | **No manual date editing** | Read-only review first | Add a date editor and "hide from show" action |
 | **One library root** in the UI | Multiple roots are in the config schema but the UI uses the first | Add root management UI |
 | **Screenshots only configurable via JSON** | Keep the first UI small | Expose in settings |

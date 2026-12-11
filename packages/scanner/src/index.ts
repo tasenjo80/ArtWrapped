@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { createReadStream, promises as fs } from 'node:fs';
+import { promises as fs, type Stats } from 'node:fs';
 import path from 'node:path';
 import exifr from 'exifr';
 import picomatch from 'picomatch';
@@ -43,6 +43,15 @@ const SKIP_DIRS = new Set([
 ]);
 
 const SCREENSHOT_PATTERN = /screenshot|screen shot|snip|screen capture/i;
+const SCAN_CONCURRENCY = 6;
+
+export function isScreenLikeScreenshot(width: number, height: number): boolean {
+  const aspect = height > 0 ? width / height : 1;
+  return (
+    Math.max(width, height) >= 1200 &&
+    (aspect >= 1.5 || aspect <= 0.7)
+  );
+}
 
 export type ScanPhase = 'discovering' | 'reading' | 'finishing' | 'done';
 
@@ -65,19 +74,13 @@ function normalizeRelative(value: string): string {
   return value.replace(/\\/g, '/');
 }
 
-function sha1File(filePath: string): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const hash = createHash('sha1');
-    const stream = createReadStream(filePath);
-    stream.on('data', (chunk) => hash.update(chunk));
-    stream.on('end', () => resolve(hash.digest('hex')));
-    stream.on('error', reject);
-  });
+function sha1Buffer(buffer: Buffer): string {
+  return createHash('sha1').update(buffer).digest('hex');
 }
 
-async function differenceHash(filePath: string): Promise<string | null> {
+async function differenceHash(source: Buffer): Promise<string | null> {
   try {
-    const buffer = await sharp(filePath)
+    const buffer = await sharp(source)
       .rotate()
       .flatten({ background: '#ffffff' })
       .resize(9, 8, { fit: 'fill' })
@@ -99,7 +102,7 @@ async function differenceHash(filePath: string): Promise<string | null> {
 }
 
 async function ensureThumbnail(
-  filePath: string,
+  source: Buffer,
   thumbsDir: string,
   contentHash: string,
 ): Promise<void> {
@@ -110,7 +113,7 @@ async function ensureThumbnail(
   } catch {
     // Generate below.
   }
-  await sharp(filePath, { failOn: 'none' })
+  await sharp(source, { failOn: 'none' })
     .rotate()
     .resize(1600, 1600, { fit: 'inside', withoutEnlargement: true })
     .webp({ quality: 82, effort: 4 })
@@ -152,7 +155,15 @@ async function collectFiles(rootPath: string, config: AppConfig): Promise<string
   const excludeMatchers = config.library.exclude.map((pattern) =>
     picomatch(pattern, { dot: true }),
   );
+  const includeMatchers = config.library.include.length
+    ? config.library.include.map((pattern) => picomatch(pattern, { dot: true }))
+    : null;
   const files: string[] = [];
+
+  function includedByConfig(relative: string, ext: string): boolean {
+    if (!includeMatchers) return SUPPORTED_EXTENSIONS.has(ext);
+    return includeMatchers.some((match) => match(relative) || match(`/${relative}`));
+  }
 
   async function walk(dir: string): Promise<void> {
     let entries;
@@ -183,7 +194,7 @@ async function collectFiles(rootPath: string, config: AppConfig): Promise<string
         continue;
       }
       const ext = path.extname(name).toLowerCase();
-      if (!SUPPORTED_EXTENSIONS.has(ext)) continue;
+      if (!includedByConfig(relative, ext)) continue;
       files.push(fullPath);
     }
   }
@@ -197,17 +208,18 @@ async function buildArtwork(
   filePath: string,
   config: AppConfig,
   thumbsDir: string,
+  stat: Stats,
+  fileBuffer: Buffer,
 ): Promise<Artwork | null> {
   const relativePath = normalizeRelative(path.relative(rootPath, filePath));
   const fileName = path.basename(filePath);
   const ext = path.extname(fileName).toLowerCase();
-  const stat = await fs.stat(filePath);
 
   if (stat.size > config.library.maxFileMB * 1024 * 1024) return null;
 
   let meta;
   try {
-    meta = await sharp(filePath, { failOn: 'none' }).metadata();
+    meta = await sharp(fileBuffer, { failOn: 'none' }).metadata();
   } catch {
     return null;
   }
@@ -219,8 +231,8 @@ async function buildArtwork(
   const height = swapped ? meta.width : meta.height;
   if (Math.max(width, height) < config.library.minLongEdge) return null;
 
-  const contentHash = await sha1File(filePath);
-  const perceptualHash = await differenceHash(filePath);
+  const contentHash = sha1Buffer(fileBuffer);
+  const perceptualHash = await differenceHash(fileBuffer);
   const birthtime = toDayString(stat.birthtime);
   const mtime = toDayString(stat.mtime);
 
@@ -230,7 +242,7 @@ async function buildArtwork(
   let software: string | null = null;
 
   try {
-    const exif = await exifr.parse(filePath, {
+    const exif = await exifr.parse(fileBuffer, {
       reviveValues: false,
       translateValues: false,
       tiff: true,
@@ -303,6 +315,19 @@ async function buildArtwork(
   });
 
   const policy = sketchbookPolicyForRoot(config, rootPath);
+  if (detection.isCapture) {
+    for (const candidate of candidates) {
+      if (candidate.source !== 'exif' && candidate.source !== 'xmp') continue;
+      if (policy === 'include') {
+        // "Include, normal dating": capture time is only a weak fallback, so
+        // folder/filename dates take precedence for photographed work.
+        candidate.confidence = Math.min(candidate.confidence, 0.58);
+      } else if (policy === 'capture-date') {
+        candidate.confidence = Math.max(candidate.confidence, 0.98);
+      }
+    }
+  }
+
   const resolved = resolveDate({
     candidates,
     birthtime,
@@ -312,9 +337,11 @@ async function buildArtwork(
   });
 
   const isScreenshot = SCREENSHOT_PATTERN.test(fileName);
+  const screenLike = isScreenLikeScreenshot(width, height);
   const screenshotExcluded =
     isScreenshot &&
-    (config.library.screenshots === 'exclude' || config.library.screenshots === 'auto');
+    (config.library.screenshots === 'exclude' ||
+      (config.library.screenshots === 'auto' && screenLike));
   const captureExcluded = detection.isCapture && policy === 'exclude';
 
   let excluded = false;
@@ -327,7 +354,7 @@ async function buildArtwork(
     exclusionReason = 'Screenshot excluded by settings';
   }
 
-  await ensureThumbnail(filePath, thumbsDir, contentHash);
+  await ensureThumbnail(fileBuffer, thumbsDir, contentHash);
 
   const id = createHash('sha1')
     .update(`${relativePath}|${contentHash}|${stat.mtimeMs}`)
@@ -369,6 +396,25 @@ async function buildArtwork(
     exclusionReason,
     duplicateOf: null,
   };
+}
+
+function bulkCopyWarnings(artworks: Artwork[]): string[] {
+  const included = artworks.filter((artwork) => !artwork.excluded);
+  if (included.length === 0) return [];
+  const counts = new Map<string, number>();
+  for (const artwork of included) {
+    if (!artwork.birthtime) continue;
+    counts.set(artwork.birthtime, (counts.get(artwork.birthtime) ?? 0) + 1);
+  }
+  const threshold = Math.max(5, Math.ceil(included.length * 0.1));
+  return Array.from(counts.entries())
+    .filter(([, count]) => count >= threshold)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 3)
+    .map(
+      ([date, count]) =>
+        `${count} pieces share the creation date ${date}. This often means they were copied together; check those dates before sharing.`,
+    );
 }
 
 function applyDuplicates(artworks: Artwork[], config: AppConfig): void {
@@ -417,27 +463,60 @@ export async function scanLibrary(options: ScanOptions): Promise<LibraryIndex> {
 
   const files = await collectFiles(rootPath, config);
   const artworks: Artwork[] = [];
+  let cursor = 0;
   let done = 0;
 
-  for (const file of files) {
-    const relative = normalizeRelative(path.relative(rootPath, file));
-    onProgress?.({
-      phase: 'reading',
-      done,
-      total: files.length,
-      currentFile: relative,
-      message: 'Reading artwork…',
-    });
+  async function worker(): Promise<void> {
+    while (true) {
+      const position = cursor;
+      cursor += 1;
+      if (position >= files.length) return;
+      const file = files[position];
+      if (!file) return;
+      const relative = normalizeRelative(path.relative(rootPath, file));
 
-    try {
-      const artwork = await buildArtwork(rootPath, file, config, thumbsDir);
-      if (artwork) artworks.push(artwork);
-    } catch (error) {
-      console.warn(`[scanner] skipped ${relative}:`, error);
+      onProgress?.({
+        phase: 'reading',
+        done,
+        total: files.length,
+        currentFile: relative,
+        message: 'Reading artwork…',
+      });
+
+      try {
+        const stat = await fs.stat(file);
+        if (stat.size <= config.library.maxFileMB * 1024 * 1024) {
+          const fileBuffer = await fs.readFile(file);
+          const artwork = await buildArtwork(
+            rootPath,
+            file,
+            config,
+            thumbsDir,
+            stat,
+            fileBuffer,
+          );
+          if (artwork) artworks.push(artwork);
+        }
+      } catch (error) {
+        console.warn(`[scanner] skipped ${relative}:`, error);
+      }
+
+      done += 1;
+      onProgress?.({
+        phase: 'reading',
+        done,
+        total: files.length,
+        currentFile: relative,
+        message: 'Reading artwork…',
+      });
     }
-
-    done += 1;
   }
+
+  const workers = Array.from(
+    { length: Math.min(SCAN_CONCURRENCY, Math.max(1, files.length)) },
+    () => worker(),
+  );
+  await Promise.all(workers);
 
   onProgress?.({
     phase: 'finishing',
@@ -453,6 +532,7 @@ export async function scanLibrary(options: ScanOptions): Promise<LibraryIndex> {
     rootPath,
     scannedAt: new Date().toISOString(),
     artworks,
+    warnings: bulkCopyWarnings(artworks),
   };
 
   onProgress?.({

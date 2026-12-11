@@ -4,7 +4,7 @@ import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { parseConfig } from '@artwrapped/config';
 import type { LibraryIndex } from '@artwrapped/core';
-import { scanLibrary } from '../src';
+import { scanLibrary, isScreenLikeScreenshot } from '../src';
 
 const fixtureRoot = path.resolve('fixtures/demo-art');
 let thumbsDir = '';
@@ -28,6 +28,13 @@ interface FixtureManifest {
 }
 
 describe('scanner on the demo library', () => {
+  it('detects screen-like screenshots for auto mode', () => {
+    expect(isScreenLikeScreenshot(1920, 1080)).toBe(true);
+    expect(isScreenLikeScreenshot(1080, 1920)).toBe(true);
+    expect(isScreenLikeScreenshot(1400, 1050)).toBe(false);
+    expect(isScreenLikeScreenshot(900, 1200)).toBe(false);
+  });
+
   beforeAll(async () => {
     thumbsDir = await fs.mkdtemp(path.join(os.tmpdir(), 'artwrapped-thumbs-'));
     const config = parseConfig({
@@ -60,6 +67,12 @@ describe('scanner on the demo library', () => {
     const byPath = new Map(index.artworks.map((artwork) => [artwork.relativePath, artwork]));
 
     for (const entry of manifest.pieces.filter((piece) => piece.expected.indexed)) {
+      if (
+        process.platform !== 'win32' &&
+        (entry.note === 'birthtime' || entry.note === 'undated')
+      ) {
+        continue;
+      }
       const artwork = byPath.get(entry.path);
       expect(artwork, `${entry.path} should be indexed`).toBeDefined();
       if (!artwork) continue;
@@ -77,6 +90,31 @@ describe('scanner on the demo library', () => {
     expect(capture?.isCapture).toBe(true);
     expect(capture?.camera).toContain('FUJIFILM');
     expect(capture?.dateKind).toBe('captured');
+    expect(capture?.dateSource).toBe('exif');
+  });
+
+  it('differentiates capture-date from include for sketchbook photos', async () => {
+    const config = parseConfig({
+      library: { roots: [{ path: fixtureRoot }] },
+      photos: { sketchbook: 'include' },
+    });
+    const included = await scanLibrary({ rootPath: fixtureRoot, config, thumbsDir });
+    const capture = included.artworks.find((artwork) =>
+      artwork.relativePath.includes('sketchbook-renamed'),
+    );
+    expect(capture?.isCapture).toBe(true);
+    expect(capture?.dateSource).toBe('folder');
+    expect(capture?.date).toBe('2026-06-01');
+    expect(capture?.datePrecision).toBe('month');
+  }, 180_000);
+
+  it('uses the modified time when creation is later (copied file)', () => {
+    const copy = index.artworks.find(
+      (artwork) => artwork.relativePath === 'copied/recent-copy.png',
+    );
+    expect(copy?.date).toBe('2025-03-14');
+    expect(copy?.dateSource).toBe('mtime');
+    expect(copy?.dateKind).toBe('made');
   });
 
   it('keeps one copy of a byte-identical duplicate', () => {

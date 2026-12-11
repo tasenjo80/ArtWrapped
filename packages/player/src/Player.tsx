@@ -213,6 +213,8 @@ function Artwork({
   kenBurns,
   duration,
   seed,
+  playing,
+  playbackRate,
 }: {
   src: string;
   alt: string;
@@ -220,27 +222,73 @@ function Artwork({
   kenBurns: number;
   duration: number;
   seed: string;
+  playing: boolean;
+  playbackRate: number;
 }): ReactNode {
-  const style = useMemo<CSSProperties>(() => {
-    if (kenBurns <= 0) return {};
+  const ref = useRef<HTMLImageElement>(null);
+  const animationRef = useRef<Animation | null>(null);
+
+  useEffect(() => {
+    const element = ref.current;
+    if (!element) return;
+
+    if (kenBurns <= 0) {
+      animationRef.current?.cancel();
+      animationRef.current = null;
+      element.style.transform = '';
+      return;
+    }
+
     const hash = hashString(seed);
     const direction = hash % 2 === 0 ? 1 : -1;
     const x = ((hash >> 3) % 7 - 3) * 3;
     const y = ((hash >> 7) % 7 - 3) * 3;
-    return {
-      animation: `aw-kenburns ${duration}s linear both`,
-      ['--aw-kb-scale' as string]: String(1 + 0.06 + kenBurns * 0.08),
-      ['--aw-kb-x' as string]: `${x * direction}px`,
-      ['--aw-kb-y' as string]: `${y * direction}px`,
+    const scale = 1 + 0.06 + kenBurns * 0.08;
+
+    const animation = element.animate(
+      [
+        { transform: 'scale(1.015) translate3d(0, 0, 0)' },
+        {
+          transform: `scale(${scale}) translate3d(${x * direction}px, ${y * direction}px, 0)`,
+        },
+      ],
+      {
+        duration: Math.max(1000, duration * 1000),
+        easing: 'linear',
+        fill: 'both',
+      },
+    );
+    animation.playbackRate = playbackRate;
+    if (!playing) animation.pause();
+    animationRef.current = animation;
+
+    return () => {
+      animation.cancel();
+      animationRef.current = null;
     };
+    // Intentionally not depending on playing/playbackRate: those must adjust the
+    // existing animation instead of restarting the zoom.
   }, [kenBurns, duration, seed]);
+
+  useEffect(() => {
+    const animation = animationRef.current;
+    if (!animation) return;
+    animation.playbackRate = playbackRate;
+  }, [playbackRate]);
+
+  useEffect(() => {
+    const animation = animationRef.current;
+    if (!animation) return;
+    if (playing) animation.play();
+    else animation.pause();
+  }, [playing]);
 
   return (
     <img
+      ref={ref}
       className={`aw-artwork aw-artwork--${variant}`}
       src={src}
       alt={alt}
-      style={style}
       draggable={false}
       onError={(event) => {
         event.currentTarget.style.visibility = 'hidden';
@@ -267,11 +315,15 @@ function ArtSlide({
   image,
   kenBurns,
   duration,
+  playing,
+  playbackRate,
 }: {
   scene: ArtScene;
   image: string;
   kenBurns: number;
   duration: number;
+  playing: boolean;
+  playbackRate: number;
 }): ReactNode {
   return (
     <div className="aw-art-slide">
@@ -282,6 +334,8 @@ function ArtSlide({
           kenBurns={kenBurns}
           duration={duration}
           seed={scene.artworkId}
+          playing={playing}
+          playbackRate={playbackRate}
         />
       </div>
       <Caption scene={scene} />
@@ -297,6 +351,8 @@ function CompareSlide({
   duration,
   leftAlt,
   rightAlt,
+  playing,
+  playbackRate,
 }: {
   scene: CompareScene;
   left: string;
@@ -305,6 +361,8 @@ function CompareSlide({
   duration: number;
   leftAlt: string;
   rightAlt: string;
+  playing: boolean;
+  playbackRate: number;
 }): ReactNode {
   return (
     <div className="aw-compare">
@@ -318,6 +376,8 @@ function CompareSlide({
               kenBurns={kenBurns * 0.5}
               duration={duration}
               seed={scene.leftId}
+              playing={playing}
+              playbackRate={playbackRate}
             />
           </div>
           <div className="aw-compare-label">{scene.leftLabel}</div>
@@ -333,6 +393,8 @@ function CompareSlide({
               kenBurns={kenBurns * 0.5}
               duration={duration}
               seed={scene.rightId}
+              playing={playing}
+              playbackRate={playbackRate}
             />
           </div>
           <div className="aw-compare-label">{scene.rightLabel}</div>
@@ -466,7 +528,8 @@ export function Player({
     [show.artworks],
   );
   const speed = settings.speedOptions[speedIndex] ?? 1;
-  const sceneSeconds = scene ? sceneDuration(scene, settings) / speed : 0;
+  const baseSceneSeconds = scene ? sceneDuration(scene, settings) : 0;
+  const sceneSeconds = baseSceneSeconds / speed;
 
   const reducedMotion = useMemo(() => {
     if (settings.reducedMotion === 'on') return true;
@@ -636,7 +699,9 @@ export function Player({
           scene={scene}
           image={resolveImage(scene.artworkId, 'full')}
           kenBurns={reducedMotion ? 0 : settings.kenBurns}
-          duration={sceneSeconds}
+          duration={baseSceneSeconds}
+          playing={playing}
+          playbackRate={speed}
         />
       );
       break;
@@ -654,7 +719,9 @@ export function Player({
           leftAlt={left?.fileName ?? ''}
           rightAlt={right?.fileName ?? ''}
           kenBurns={reducedMotion ? 0 : settings.kenBurns}
-          duration={sceneSeconds}
+          duration={baseSceneSeconds}
+          playing={playing}
+          playbackRate={speed}
         />
       );
       break;

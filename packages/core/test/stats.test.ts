@@ -30,6 +30,17 @@ describe('computeStats', () => {
     ]);
     expect(stats.drawingDays).toBe(1);
     expect(stats.busiestMonth?.count).toBe(2);
+    expect(stats.busiestDay).toMatchObject({ date: '2026-04-15', count: 1 });
+  });
+
+  it('does not let year-only dates claim January as the busiest month', () => {
+    const stats = computeStats([
+      artwork({ date: '2026-01-01', datePrecision: 'year', relativePath: 'y.png' }),
+      artwork({ date: '2026-05-02', datePrecision: 'day', relativePath: 'd.png' }),
+    ]);
+    expect(stats.busiestMonth?.key).toBe('2026-05');
+    expect(stats.drawingDays).toBe(1);
+    expect(stats.busiestDay).toMatchObject({ date: '2026-05-02' });
   });
 
   it('summarises shapes, formats, captures and exclusions', () => {

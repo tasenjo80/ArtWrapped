@@ -1,5 +1,36 @@
 import type { ThemeConfig } from './schema';
 
+export const playdate: ThemeConfig = {
+  id: 'playdate',
+  name: 'Playdate',
+  colors: {
+    bg: '#fbf3e7',
+    surface: '#fffaf1',
+    fg: '#2b241d',
+    muted: '#786b5b',
+    accent: '#f25f45',
+  },
+  fonts: {
+    display: '"Fredoka", "Trebuchet MS", sans-serif',
+    body: '"Inter", "Segoe UI", system-ui, sans-serif',
+  },
+  backdrop: {
+    mode: 'solid',
+    blur: 64,
+    dim: 0.72,
+  },
+  artwork: {
+    fit: 'contain',
+    radius: 18,
+    shadow: 0.16,
+  },
+  effects: {
+    grain: 0.03,
+    vignette: 0.05,
+  },
+  progress: 'dots',
+};
+
 export const galleryDark: ThemeConfig = {
   id: 'gallery-dark',
   name: 'Gallery Dark',
@@ -63,6 +94,7 @@ export const paper: ThemeConfig = {
 };
 
 export const builtInThemes: Record<string, ThemeConfig> = {
+  [playdate.id]: playdate,
   [galleryDark.id]: galleryDark,
   [paper.id]: paper,
 };

@@ -56,6 +56,7 @@ export interface LibraryIndex {
   rootPath: string;
   scannedAt: string;
   artworks: Artwork[];
+  warnings?: string[];
 }
 
 export interface LibrarySummary {

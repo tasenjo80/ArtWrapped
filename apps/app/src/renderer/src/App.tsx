@@ -466,7 +466,7 @@ export default function App(): ReactNode {
                     onChange={(event) => changeSketchbook(event.target.value)}
                   >
                     <option value="capture-date">Use capture date</option>
-                    <option value="include">Include, normal dating</option>
+                    <option value="include">Include, use file dates</option>
                     <option value="exclude">Exclude</option>
                   </select>
                 </label>
@@ -539,6 +539,12 @@ export default function App(): ReactNode {
                   </button>
                 </div>
               )}
+
+              {library.warnings?.map((warning) => (
+                <div className="notice notice--warning" key={warning}>
+                  {warning}
+                </div>
+              ))}
             </section>
 
             <section className="artwork-section">

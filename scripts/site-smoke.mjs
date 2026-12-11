@@ -97,18 +97,57 @@ try {
   await page.waitForTimeout(300);
   const paperSelected = await page.locator('.theme-swatch.is-active', { hasText: 'Paper' }).count();
   if (!paperSelected) throw new Error('Paper theme did not select.');
+  await page.locator('.theme-swatch', { hasText: 'Playdate' }).click();
+  await page.waitForTimeout(300);
+  const playdateSelected = await page.locator('.theme-swatch.is-active', { hasText: 'Playdate' }).count();
+  if (!playdateSelected) throw new Error('Playdate theme did not select.');
 
   await page.locator('.demo-stage-card .site-button').click();
   await page.waitForSelector('.aw-player', { timeout: 10_000 });
-  await page.waitForTimeout(1600);
-  await page.keyboard.press('Space');
+  await page.waitForTimeout(1200);
+  await page.locator('.aw-play-button').click();
   await page.waitForTimeout(300);
   await page.screenshot({ path: path.join(outputDir, '03-site-player-intro.png') });
 
+  // Walk to an artwork while paused, then verify the Ken Burns animation
+  // freezes on pause and survives a playback-rate change without restarting.
+  await page.keyboard.press('ArrowRight');
+  await page.waitForTimeout(350);
   await page.keyboard.press('ArrowRight');
   await page.waitForTimeout(700);
-  await page.keyboard.press('ArrowRight');
-  await page.waitForTimeout(1500);
+
+  await page.locator('.aw-play-button').click();
+  await page.waitForTimeout(1000);
+  const artImage = page.locator('.aw-art-frame img').first();
+  const transformPlaying = await artImage.evaluate((el) => getComputedStyle(el).transform);
+
+  await page.locator('.aw-play-button').click();
+  await page.waitForTimeout(650);
+  const transformPaused = await artImage.evaluate((el) => getComputedStyle(el).transform);
+  if (transformPlaying === transformPaused) {
+    throw new Error('Ken Burns animation did not advance while playing.');
+  }
+
+  await page.waitForTimeout(500);
+  const transformStillPaused = await artImage.evaluate((el) => getComputedStyle(el).transform);
+  if (transformStillPaused !== transformPaused) {
+    throw new Error('Ken Burns animation did not freeze while paused.');
+  }
+
+  await page.locator('.aw-text-button').click();
+  await page.waitForTimeout(350);
+  const transformAfterSpeed = await artImage.evaluate((el) => getComputedStyle(el).transform);
+  if (transformAfterSpeed !== transformPaused) {
+    throw new Error('Changing playback speed restarted the zoom animation.');
+  }
+
+  await page.locator('.aw-play-button').click();
+  await page.waitForTimeout(1000);
+  const frameBox = await page.locator('.aw-art-frame').first().boundingBox();
+  const captionBox = await page.locator('.aw-caption').first().boundingBox();
+  if (frameBox && captionBox && frameBox.y + frameBox.height > captionBox.y + 2) {
+    throw new Error('The artwork frame overlaps the date caption.');
+  }
   await page.screenshot({ path: path.join(outputDir, '04-site-player-art.png') });
 
   await page.keyboard.press('Escape');

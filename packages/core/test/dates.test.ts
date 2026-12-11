@@ -66,8 +66,16 @@ describe('filename and folder dates', () => {
     });
   });
 
-  it('ignores year-only folders', () => {
-    expect(extractFolderDate('2026/singles/paper-moon.png')).toBeNull();
+  it('extracts year-only folders as a weak fallback', () => {
+    expect(extractFolderDate('2026/singles/paper-moon.png')).toMatchObject({
+      date: '2026-01-01',
+      precision: 'year',
+      source: 'folder',
+    });
+    expect(extractFolderDate('2025/04/april-study.png')).toMatchObject({
+      date: '2025-04-01',
+      precision: 'month',
+    });
   });
 });
 
@@ -116,6 +124,19 @@ describe('resolveDate', () => {
       mtime: '2026-12-15',
     });
     expect(result).toMatchObject({ date: '2025-04-01', source: 'folder', precision: 'month' });
+  });
+
+  it('treats creation-after-modification as a copy and uses the modified time', () => {
+    const result = resolveDate({
+      candidates: [
+        { date: '2026-12-01', source: 'birthtime', confidence: 0.6, precision: 'day' },
+        { date: '2025-03-14', source: 'mtime', confidence: 0.35, precision: 'day' },
+      ],
+      birthtime: '2026-12-01',
+      mtime: '2025-03-14',
+    });
+    expect(result).toMatchObject({ date: '2025-03-14', source: 'mtime', precision: 'day' });
+    expect(result.confidence).toBeGreaterThanOrEqual(0.6);
   });
 
   it('returns unknown when everything is below the confidence floor', () => {

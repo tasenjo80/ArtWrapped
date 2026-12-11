@@ -121,13 +121,13 @@ Merge rules: deep merge; arrays replace; `null` removes a key. Invalid values ne
     "reducedMotion": "auto"        // auto | on | off
   },
 
-  "theme": "gallery-dark",         // id, path, or inline object
+  "theme": "playdate",              // default; playdate | gallery-dark | paper
 
   "network": {
     "offlineMode": false,          // hard-disables both clients below
     "checkForUpdates": true,       // opt-out; static latest.json
     "updateChannel": "stable",
-    "telemetry": true,             // opt-out; anonymous, see PRIVACY.md
+    "telemetry": false,            // off until the setup wizard exists
     "telemetryEndpoint": null      // override for forks/self-hosting
   },
 
@@ -149,7 +149,7 @@ Merge rules: deep merge; arrays replace; `null` removes a key. Invalid values ne
 | Key | Values | Default | Notes |
 |---|---|---|---|
 | `roots[]` | path + optional label/overrides | — | Multiple libraries supported |
-| `include[]` | globs | common image types | |
+| `include[]` | globs | common image types | Selects which files are scanned |
 | `exclude[]` | globs | `**/reference/**`, `**/wip/**` | |
 | `recursive` | bool | `true` | |
 | `followSymlinks` | bool | `false` | Avoid loops |
@@ -157,14 +157,14 @@ Merge rules: deep merge; arrays replace; `null` removes a key. Invalid values ne
 | `maxFileMB` | number | `200` | |
 | `includeHidden` | bool | `false` | |
 | `duplicates` | `best` / `all` / `first` | `best` | Which copy to keep |
-| `screenshots` | `include` / `exclude` / `auto` | `include` | `auto` uses filename/aspect hints |
+| `screenshots` | `include` / `exclude` / `auto` | `include` | `auto` excludes named screenshots that are also screen-shaped (16:9/16:10/phone), not every match |
 | `portableData` | bool | `false` | Index + thumbs beside the app |
 
 ### Photos & captures
 
 | Key | Values | Default | Notes |
 |---|---|---|---|
-| `sketchbook` | `exclude` / `include` / `capture-date` | `capture-date` | Applies when a camera/scanner capture is detected |
+| `sketchbook` | `exclude` / `include` / `capture-date` | `capture-date` | `capture-date` trusts camera/scanner EXIF; `include` includes the file but uses file dates (name/folder/times) and demotes capture metadata; `exclude` skips captures |
 | `detectCamera` | bool | `true` | EXIF make/model, scanner tags |
 | `folderHints[]` | strings | see example | Suggest capture policy for matching folders |
 | `includeInStats` | bool | `true` | Count captured works in totals |
@@ -190,6 +190,8 @@ Per-root override shape:
 | `allowFutureDates` | bool | `false` | |
 
 Manual overrides are stored per piece in the database and beat all of the above.
+
+Copy handling: when creation time is later than modified time, creation is treated as the copy date and modified time is promoted (0.62). Year-only folders give a weak fallback (0.52). Shared creation days are flagged as possible bulk copies.
 
 ### Selection & show
 
@@ -264,6 +266,8 @@ A theme is JSON, resolved to CSS variables.
 
 Themes ship bundled, can be imported from a file, or embedded inline. Nothing in a theme executes as code.
 
+Built-ins: **Playdate** (default), Gallery Dark, Paper. Theme data currently uses the core schema fields (`colors`, `fonts`, `backdrop`, `artwork`, `effects`, `progress`); `paletteMode` and `customCss` are planned extensions.
+
 ### Audio
 
 `file` (local path), `volume` (0–1), `fadeSeconds`, `muteDefault`. No streaming, no bundled licensed music by default.
@@ -275,11 +279,11 @@ Themes ship bundled, can be imported from a file, or embedded inline. Nothing in
 | `offlineMode` | bool | `false` | Master switch: disables update checks and telemetry entirely |
 | `checkForUpdates` | bool | `true` | Opt-out; fetches static `latest.json`, never auto-installs |
 | `updateChannel` | `stable` / `beta` | `stable` | Reserved for prerelease builds |
-| `telemetry` | bool | `true` | Opt-out; anonymous events only — no paths, filenames, images, EXIF, or user text |
+| `telemetry` | bool | `false` | Off in the prototype; when first-run setup ships it becomes an opt-out choice. Anonymous events only — no paths, filenames, images, EXIF, or user text |
 | `telemetryEndpoint` | URL / `null` | `null` | Override for forks or self-hosting; `null` uses the official collector |
 | `telemetryInstallId` | UUID | auto | Generated locally; rotated by "Clear telemetry data" |
 
-- Both toggles are preselected on and offered with a one-click opt-out in the first-run wizard; nothing is sent until setup is complete.
+- The prototype defaults telemetry **off** and ships no client. When the first-run wizard exists, both toggles will be offered there with a one-click opt-out; nothing is sent until setup is complete.
 - Opting out stops the client immediately and deletes queued, unsent events.
 - Settings → Privacy → Network activity shows every endpoint and the last payload sent.
 - Full field-by-field breakdown: [PRIVACY.md](./PRIVACY.md).

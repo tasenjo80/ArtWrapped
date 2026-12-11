@@ -17,6 +17,5 @@ Thumbs.db
 *.db-journal
 *.db-wal
 *.db-shm
-fixtures/demo-art/.fixture-times.json
 apps/site/public/demo/
 tmp/

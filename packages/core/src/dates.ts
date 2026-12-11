@@ -117,6 +117,8 @@ export function extractFilenameDate(
 /** Looks for a year/month directory pair, e.g. 2025/03 or 2025-03. */
 export function extractFolderDate(relativePath: string): DateCandidate | null {
   const segments = relativePath.split(/[\\/]/).filter(Boolean);
+  let yearOnly: DateCandidate | null = null;
+
   for (let i = 0; i < segments.length; i += 1) {
     const segment = segments[i] ?? '';
     const year = segment.match(/^((?:19|20)\d{2})$/);
@@ -131,6 +133,18 @@ export function extractFolderDate(relativePath: string): DateCandidate | null {
             confidence: 0.65,
             precision: 'month',
             detail: `Folder date: ${segment}/${next}`,
+          };
+        }
+      }
+      if (!yearOnly) {
+        const date = buildDate(Number(year[1]), 1, 1, 'year');
+        if (date) {
+          yearOnly = {
+            date,
+            source: 'folder',
+            confidence: 0.52,
+            precision: 'year',
+            detail: `Folder year: ${segment}`,
           };
         }
       }
@@ -149,7 +163,7 @@ export function extractFolderDate(relativePath: string): DateCandidate | null {
       }
     }
   }
-  return null;
+  return yearOnly;
 }
 
 export interface ResolveDateInput {
@@ -191,7 +205,9 @@ export function resolveDate(input: ResolveDateInput): ResolvedDate {
     .map((candidate) => ({ ...candidate }));
 
   const explicit = candidates.filter(
-    (candidate) => candidate.source === 'filename' || candidate.source === 'folder',
+    (candidate) =>
+      (candidate.source === 'filename' || candidate.source === 'folder') &&
+      candidate.precision !== 'year',
   );
   const earliestExplicit = explicit
     .slice()
@@ -201,12 +217,28 @@ export function resolveDate(input: ResolveDateInput): ResolvedDate {
     Boolean(input.birthtime && earliestExplicit) &&
     daysBetween(input.birthtime as string, (earliestExplicit as DateCandidate).date) > 30;
 
+  // On Windows, copying/unzipping/cloud-syncing usually sets a fresh creation
+  // time while keeping the original modified time. If creation is *after*
+  // modification, the creation date is the copy date, not the artwork date.
+  const createdAfterModified =
+    Boolean(input.birthtime && input.mtime) &&
+    (input.birthtime as string) > (input.mtime as string);
+
   for (const candidate of candidates) {
     if (candidate.source !== 'birthtime' && candidate.source !== 'mtime') continue;
+    if (createdAfterModified) {
+      if (candidate.source === 'birthtime') {
+        candidate.confidence = 0.15;
+        candidate.detail = `${candidate.detail ?? 'File creation time'} (after modification; likely a copy)`;
+      } else {
+        candidate.confidence = 0.62;
+        candidate.detail = `${candidate.detail ?? 'File modified time'} (original file time)`;
+      }
+    }
     // Filesystem times are suspect when an explicit older date exists. A file
     // copied today keeps its old filename/folder date but gets a new birthtime.
-    if (fsIsMuchNewer) {
-      candidate.confidence = Math.max(0.1, candidate.confidence - 0.3);
+    if (fsIsMuchNewer && candidate.source === 'birthtime') {
+      candidate.confidence = Math.max(0.1, Math.min(candidate.confidence, 0.3));
     }
   }
 

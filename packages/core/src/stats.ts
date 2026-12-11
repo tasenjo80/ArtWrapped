@@ -100,7 +100,9 @@ export function computeStats(artworks: Artwork[]): WrapStats {
 
   for (const artwork of included) {
     if (artwork.date) {
-      increment(monthCounts, artwork.date.slice(0, 7));
+      if (artwork.datePrecision === 'day' || artwork.datePrecision === 'month') {
+        increment(monthCounts, artwork.date.slice(0, 7));
+      }
       if (artwork.datePrecision === 'day') {
         increment(dayCounts, artwork.date);
         dayDates.add(artwork.date);

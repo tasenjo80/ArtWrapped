@@ -51,8 +51,8 @@ The order is deliberate: date trust and the demo matter more than SQLite; networ
 | **v0.1 public beta** | Trustworthy & shareable | Date review + overrides, Windows installer/portable, GitHub release, download CTA | 5 artists can scan a real folder, fix bad dates, finish a show |
 | **v0.2** | Real libraries | SQLite + incremental scan + worker, full settings, import/export | 2k-file library meets performance targets; config round-trips |
 | **v0.3** | Privacy & onboarding | First-run wizard, update checks, anonymous telemetry, network log | Opt-out E2E proves zero requests; privacy page matches reality |
-| **v1.0** | The customisable release | Theme/recipe gallery, audio, accessibility polish, docs | Stable release quality; platform decision for macOS/Linux |
-| **Post-v1** | Feature brainstorm | Style evolution, streaks, share cards, archetypes, etc. | Chosen from beta feedback, not speculation |
+| **v1.0** | The customisable release | Theme/recipe gallery, share cards/MP4, audio, accessibility polish, docs | Stable release quality; platform decision for macOS/Linux |
+| **Post-v1** | Feature brainstorm | Style evolution, streaks, archetypes, etc. | Chosen from beta feedback, not speculation |
 
 v0.1 ships with **no network features**. That is compatible with the local-first policy and gives us time to build the update/telemetry clients carefully in v0.3. The privacy page will say so.
 
@@ -98,6 +98,7 @@ v0.1 ships with **no network features**. That is compatible with the local-first
   - Edit date + precision; hide from show; favourite; clear override.
   - Search by filename.
 - Persist overrides across rescans; flag missing files instead of silently dropping overrides.
+- **Bulk copy repair:** detect pieces sharing one creation day, show them as a group, preview the modified-time dates, and let the user spread the group in one action. This is the user-side counterpart to the scanner's creation-after-modification fix.
 - Show engine honours hidden pieces (excluded from art and stats) and favourites (selection bias).
 - Tests: override survival, date edits change the show, hidden affects stats, duplicate handling.
 
@@ -156,6 +157,18 @@ v0.1 ships with **no network features**. That is compatible with the local-first
 
 **Done when:** every documented setting is reachable without hand-editing JSON, and a shared recipe reproduces the same look elsewhere.
 
+### Phase 5b — Shareable moments (2–3 focused days)
+
+**Goal:** give the show a reason to leave the app. Wrapped spreads through sharing.
+
+- **Share card export:** one-click PNG of the intro, a chosen stat, or the first-vs-last compare, with the artist's name and year.
+- **Short MP4 export:** record the player (or render scenes offscreen) at 1080p; start with a fixed theme and no audio, then add optional local audio.
+- Keep the simple share card ahead of video: it is reusable on socials and much cheaper to ship.
+- Site: "Make a share card" demo CTA and example cards.
+- Accessibility/captions baked into exported cards.
+
+**Done when:** a user can export a polished still from the demo/app and post it without editing.
+
 ### Phase 6 — Onboarding, privacy, and network (2–3 focused days)
 
 **Goal:** first-run confidence and the only two allowed network features, done transparently.
@@ -183,10 +196,11 @@ v0.1 ships with **no network features**. That is compatible with the local-first
 - Empty/error states, partial scans, missing roots, corrupt config.
 - Site docs, quick start, troubleshooting, contributing guide.
 - Theme/recipe gallery curation.
+- **Evaluate macOS sooner:** artists are disproportionately on Mac/iPad. Package the Electron app for macOS after the Windows beta and test permission/scanning behaviour; iPad is a separate product decision.
 - Decide macOS/Linux packaging and code signing; decide whether auto-install is ever in scope.
 - v1.0 acceptance pass: fresh install → scan → fix dates → play → export config.
 
-**Total estimate:** ~17–24 focused days to v1.0, plus beta feedback time. The demo and beta can be in front of people after Phases 1–3 (~7–9 days).
+**Total estimate:** ~19–27 focused days to v1.0, plus beta feedback time. The demo and beta can be in front of people after Phases 1–3 (~7–9 days).
 
 ---
 
@@ -219,6 +233,7 @@ v0.1 ships with **no network features**. That is compatible with the local-first
 
 - Overrides store keyed by root + relative path.
 - Review screen with source/candidate detail, date editor, hide and favourite.
+- Bulk copy repair: group shared creation days and spread by modified time.
 - Show engine honours overrides, hidden pieces and favourites.
 - Tests for override survival and show/stat changes.
 
@@ -246,6 +261,7 @@ v0.1 ships with **no network features**. That is compatible with the local-first
 2. **Beta testers:** identify 3–5 artists with real, messy folders.
 3. **Telemetry backend:** serverless collector vs self-hosted (needed by Phase 6, not now).
 4. **Custom domain:** decide before public launch, if wanted.
+5. **macOS timing:** pull a Mac packaging spike forward after the Windows beta? Artists are heavily represented on Mac; iPad is a separate decision.
 
 ---
 
@@ -277,7 +293,7 @@ Do not build these yet. Bring them to testers and rank them after v0.1:
 - Plugin API and headless CLI renderer.
 - Browser "preview your own folder" via File System Access API.
 
-The likely first candidates are the ones that reuse existing metadata and strengthen the core narrative: style evolution, streaks/calendar, and share cards.
+The likely first candidates are the ones that reuse existing metadata and strengthen the core narrative: style evolution, streaks/calendar, and deeper year-over-year compare.
 
 ---
 
@@ -287,6 +303,6 @@ The likely first candidates are the ones that reuse existing metadata and streng
 - AI style/medium/subject analysis.
 - Auto-download/install of updates.
 - Runtime plugins.
-- macOS/Linux packaging.
-- Video export.
+- macOS/Linux packaging before the post-beta platform spike.
+- A full video editor (basic MP4 export is Phase 5b).
 - Multiple simultaneous library roots in the UI (schema supports it; prioritize later).
