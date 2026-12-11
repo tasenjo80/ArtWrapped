@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { createReadStream, promises as fs } from 'node:fs';
 import path from 'node:path';
-import { parse as parseExif } from 'exifr';
+import exifr from 'exifr';
 import picomatch from 'picomatch';
 import sharp from 'sharp';
 import {
@@ -20,7 +20,6 @@ import {
   sketchbookPolicyForRoot,
   type AppConfig,
 } from '@artwrapped/config';
-import type { ScanProgress } from '../shared/ipc';
 
 const SUPPORTED_EXTENSIONS = new Set([
   '.jpg',
@@ -44,6 +43,16 @@ const SKIP_DIRS = new Set([
 ]);
 
 const SCREENSHOT_PATTERN = /screenshot|screen shot|snip|screen capture/i;
+
+export type ScanPhase = 'discovering' | 'reading' | 'finishing' | 'done';
+
+export interface ScanProgress {
+  phase: ScanPhase;
+  done: number;
+  total: number;
+  currentFile?: string;
+  message?: string;
+}
 
 export interface ScanOptions {
   rootPath: string;
@@ -221,7 +230,7 @@ async function buildArtwork(
   let software: string | null = null;
 
   try {
-    const exif = await parseExif(filePath, {
+    const exif = await exifr.parse(filePath, {
       reviveValues: false,
       translateValues: false,
       tiff: true,

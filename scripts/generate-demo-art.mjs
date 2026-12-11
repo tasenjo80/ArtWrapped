@@ -355,7 +355,7 @@ async function main() {
 
   await fs.writeFile(
     path.join(ROOT, 'manifest.json'),
-    `${JSON.stringify({ generatedAt: new Date().toISOString(), pieces: manifest }, null, 2)}\n`,
+    `${JSON.stringify({ version: 1, pieces: manifest }, null, 2)}\n`,
   );
   await fs.writeFile(
     path.join(ROOT, 'README.md'),

@@ -4,7 +4,7 @@ import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { parseConfig } from '@artwrapped/config';
 import type { LibraryIndex } from '@artwrapped/core';
-import { scanLibrary } from './scanner';
+import { scanLibrary } from '../src';
 
 const fixtureRoot = path.resolve('fixtures/demo-art');
 let thumbsDir = '';

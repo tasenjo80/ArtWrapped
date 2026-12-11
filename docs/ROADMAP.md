@@ -2,7 +2,7 @@
 
 Status: plan · 2026-12-11
 
-The prototype vertical slice is running: scan → metadata dating → generated show → player, with a generated demo library, 40 tests, and an Electron smoke test. See [PROTOTYPE.md](./PROTOTYPE.md).
+The prototype vertical slice is running and the static demo site is built (deploying from `main`). See [PROTOTYPE.md](./PROTOTYPE.md).
 
 This roadmap is about turning that slice into something people can try, trust, download, and customise.
 
@@ -16,10 +16,10 @@ This roadmap is about turning that slice into something people can try, trust, d
 - Show engine: years, chapters, sampling, stats, compare, outro.
 - Player: Ken Burns, transitions, controls, fullscreen, speed, themes.
 - Read-only date provenance in the library view.
+- Static demo site with the shared player, playground and shareable URL state.
 - Generated demo library covering the awkward metadata cases.
 
 **Not built yet**
-- Public site and browser demo.
 - Manual date correction / hide / favourite.
 - Installer and GitHub release pipeline.
 - SQLite, incremental scanning, worker-thread scanning.
@@ -82,6 +82,8 @@ v0.1 ships with **no network features**. That is compatible with the local-first
 - Playwright test: demo loads, plays, changes theme/chapters, ends cleanly; no requests beyond its own assets.
 
 **Done when:** the demo is live on Pages, works from a shared URL, and visually matches the app.
+
+**Status:** built locally; Pages deployment is configured in `.github/workflows/pages.yml`. Target URL: https://tasenjo80.github.io/ArtWrapped/
 
 ### Phase 2 — Date review and overrides (2–3 focused days)
 
@@ -202,20 +204,25 @@ v0.1 ships with **no network features**. That is compatible with the local-first
 
 ---
 
-## 6. Recommended next sprint
+## 6. Sprint log
 
-**Sprint 1: demo site** (2–3 days)
+**Sprint 1: demo site — complete**
 
-1. Refactor scanner into `packages/scanner`; keep tests green.
-2. Add `scripts/build-demo-bundle` using the scanner + `sharp`; output `demo.json` + WebP assets.
-3. Scaffold `apps/site` with hero, demo player, and "how dating works".
-4. Add the playground (theme, chapters, length, sketchbook simulation) + URL params.
-5. Add GitHub Pages workflow and a Playwright demo test.
-6. Replace the README download placeholder with "demo" and "coming soon" until v0.1.
+- Scanner extracted to `packages/scanner`.
+- `scripts/build-demo.ts` generates a path-safe demo bundle + WebP assets.
+- `apps/site` built with hero, interactive demo, dating trail, themes, customisation, privacy and download sections.
+- Playground covers year, chapters, length, sketchbook policy and theme; state is stored in the URL.
+- GitHub Pages workflow + Playwright site smoke test added.
+- `README` now points at the live demo URL.
 
-**Definition of done:** a public URL that plays the full demo, switches themes, survives refresh with shareable settings, and has no server dependency.
+**Sprint 2: date review and overrides** (next)
 
-**Then:** Phase 2 date review — the gate to a public beta.
+- Overrides store keyed by root + relative path.
+- Review screen with source/candidate detail, date editor, hide and favourite.
+- Show engine honours overrides, hidden pieces and favourites.
+- Tests for override survival and show/stat changes.
+
+**Then:** packaging for the v0.1 Windows beta.
 
 ---
 
@@ -227,7 +234,7 @@ v0.1 ships with **no network features**. That is compatible with the local-first
 |---|---|
 | License | **MIT** — [LICENSE](../LICENSE) |
 | Repo | **https://github.com/tasenjo80/ArtWrapped** |
-| Site hosting | GitHub Pages project subpath for now (`https://tasenjo80.github.io/ArtWrapped/`); custom domain later |
+| Site hosting | GitHub Pages project subpath: `https://tasenjo80.github.io/ArtWrapped/`; custom domain later |
 | Demo art | **Generated placeholders for now**; revisit curated art before v1.0 |
 | Windows signing | **Unsigned beta**; document the SmartScreen warning |
 | Platforms | Windows-first |

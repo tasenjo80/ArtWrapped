@@ -7,6 +7,7 @@ export default defineConfig({
       '@artwrapped/core': resolve('packages/core/src/index.ts'),
       '@artwrapped/config': resolve('packages/config/src/index.ts'),
       '@artwrapped/player': resolve('packages/player/src/index.ts'),
+      '@artwrapped/scanner': resolve('packages/scanner/src/index.ts'),
     },
   },
   test: {

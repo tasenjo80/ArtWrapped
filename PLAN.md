@@ -4,7 +4,7 @@
 
 Status: **prototype in progress** · Updated: 2026-12-10
 
-> **Prototype status:** the vertical slice is running. Scanner, metadata dating, duplicate handling, show builder, player, themes, demo library, unit/integration tests and an Electron smoke test are built. See [docs/PROTOTYPE.md](./docs/PROTOTYPE.md). Site/demo, packaging, SQLite migration, telemetry/update clients and manual date overrides remain.
+> **Prototype status:** the vertical slice and the browser demo are running. Scanner, metadata dating, duplicate handling, show builder, player, themes, demo library, static demo site, unit/integration tests and Playwright smoke tests are built. See [docs/PROTOTYPE.md](./docs/PROTOTYPE.md). Packaging, date editing, SQLite migration, telemetry/update clients and full settings remain.
 
 ---
 
@@ -247,7 +247,7 @@ artwrapped/
 | Telemetry | Anonymous event client + small collector | Opt-out; documented schema, ≤ 90-day retention (not built yet) |
 | Tests | Vitest + Playwright | Unit, integration, Electron smoke, demo E2E |
 | Packaging | electron-builder | NSIS installer + portable ZIP (not built yet) |
-| Site deploy | GitHub Actions → Pages | Static, demo included (not built yet) |
+| Site deploy | GitHub Actions → Pages | Static demo deploys from `main` |
 
 **Native-module risk:** `sharp` is N-API-based and already works in Electron. Adding `better-sqlite3` later will require an electron-rebuild/package spike.
 
@@ -408,7 +408,7 @@ Given a JSON snapshot, the show can be built and played without any scanner — 
 
 **Total: roughly 2.5 focused weeks.** M0's packaging spike and M2's dating logic carry the most risk.
 
-**Built so far (prototype):** M0 without packaging/site; M1 scanner/config view without the wizard or incremental rescan; M2 with the capture policy; M3 player with two themes and without auto-palette/recipes; M4 story/stats with a partial settings UI. See [docs/PROTOTYPE.md](./docs/PROTOTYPE.md).
+**Built so far (prototype):** M0 without packaging; M1 scanner/config view without the wizard or incremental rescan; M2 with the capture policy; M3 player with two themes and without auto-palette/recipes; M4 story/stats with a partial settings UI; M5 demo site with playground, without packaging/privacy clients. See [docs/PROTOTYPE.md](./docs/PROTOTYPE.md).
 
 ### v1 acceptance criteria
 
@@ -494,4 +494,4 @@ Given a JSON snapshot, the show can be built and played without any scanner — 
 
 ## 17. Immediate next step
 
-The vertical slice is built. Follow [docs/ROADMAP.md](./docs/ROADMAP.md): demo site → date review/overrides → Windows beta packaging → real-library performance → full customisation → onboarding/privacy → v1.0. The open questions above (license, platforms, demo art, hosting, telemetry backend) can be settled in parallel.
+The demo site and scanner extraction are built. Follow [docs/ROADMAP.md](./docs/ROADMAP.md): **Phase 2 — date review and overrides**, then Windows beta packaging, real-library performance, full customisation, onboarding/privacy, and v1.0. The open questions above can be settled in parallel.

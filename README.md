@@ -2,9 +2,9 @@
 
 A local-first "Spotify Wrapped" for artists. Point it at a folder of drawings, and it reads the dates already inside your files to play a cinematic year-in-review — your art in chronological order, with chapters, stats, and a first-vs-last finale.
 
-**Status:** working vertical-slice prototype. Folder scan → metadata dating → generated show → player, with a generated demo library.
+**Status:** working vertical-slice prototype + browser demo. Folder scan → metadata dating → generated show → player.
 
-**Repo:** [github.com/tasenjo80/ArtWrapped](https://github.com/tasenjo80/ArtWrapped) · **Demo site:** coming in the next sprint · **License:** MIT
+**Repo:** [github.com/tasenjo80/ArtWrapped](https://github.com/tasenjo80/ArtWrapped) · **Demo:** [tasenjo80.github.io/ArtWrapped](https://tasenjo80.github.io/ArtWrapped/) · **License:** MIT
 
 ## Run it
 
@@ -19,23 +19,31 @@ In the app, choose `fixtures/demo-art` to try the generated demo library. Or poi
 
 ```powershell
 npm run fixtures   # regenerate the demo library and its manifest
+npm run dev:site   # demo site at http://localhost:5173
 npm test           # date, stats, story, config and scanner tests
 npm run typecheck
-npm run build
+npm run build      # Electron app
+npm run build:site # static demo site
 npm run smoke      # builds + launches Electron + plays through the demo
+npm run site:smoke # builds the site, previews it, tests demo interactions
 ```
 
 ## Screenshots
 
-![ArtWrapped library](docs/screenshots/library.png)
+[![ArtWrapped demo site](docs/screenshots/site-hero.png)](https://tasenjo80.github.io/ArtWrapped/)
+
+The same show, inside the app:
 
 | | |
 |---|---|
 | ![Intro](docs/screenshots/player-intro.png) | ![Stat](docs/screenshots/player-stat.png) |
 | ![Compare](docs/screenshots/player-compare.png) | ![Outro](docs/screenshots/player-outro.png) |
 
+![ArtWrapped library](docs/screenshots/library.png)
+
 ## What works
 
+**App**
 - **Real folder scanning** with EXIF, XMP, filename, folder, birthtime and mtime date candidates — each with a source and confidence.
 - **Sketchbook photo setting** (`capture-date` / `include` / `exclude`), camera detection and a per-folder override in config.
 - **Copy detection** (old explicit date, recent filesystem time) and **exact duplicate removal**.
@@ -44,6 +52,12 @@ npm run smoke      # builds + launches Electron + plays through the demo
 - **Two themes** (Gallery Dark, Paper), live-switchable from the library.
 - **Read-only date review** — every card shows where its date came from and how confident it is.
 - **Generated demo library** covering EXIF, filename, folder, birthtime, camera, copy, duplicate, undated and tiny-file cases.
+
+**Demo site**
+- The real player + story engine running on the generated library.
+- Playground for year, chapters, length, sketchbook policy and theme.
+- Shareable URL state (`?theme=paper&chapters=quarter&sketchbook=exclude`).
+- Static hosting, no server, no analytics, no uploads.
 
 ## Read
 
@@ -55,7 +69,7 @@ npm run smoke      # builds + launches Electron + plays through the demo
 
 ## Stack
 
-Electron + React + Vite + TypeScript · npm workspaces · `exifr` · `sharp` · Zod config · Vitest · Playwright Electron smoke test.
+Electron + React + Vite + TypeScript · npm workspaces · `exifr` · `sharp` · Zod config · Vitest · Playwright (Electron + site smoke) · GitHub Pages.
 
 ## Principles
 

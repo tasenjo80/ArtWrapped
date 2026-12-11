@@ -11,7 +11,7 @@ import {
 } from '@artwrapped/config';
 import type { LibraryIndex } from '@artwrapped/core';
 import type { Bootstrap, ScanProgress, ScanRequest } from '../shared/ipc';
-import { scanLibrary } from './scanner';
+import { scanLibrary } from '@artwrapped/scanner';
 
 protocol.registerSchemesAsPrivileged([
   {

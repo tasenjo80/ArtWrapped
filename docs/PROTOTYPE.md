@@ -1,8 +1,8 @@
 # Prototype Notes
 
-Status: **vertical slice working** (2026-12-10)
+Status: **vertical slice + browser demo working** (2026-12-11)
 
-Run it:
+Run the app:
 
 ```powershell
 npm install
@@ -10,18 +10,22 @@ npm run fixtures   # regenerate the demo library (already committed)
 npm run dev
 ```
 
-Then choose `fixtures/demo-art` in the app. The first scan is quick because the demo has ~35 images.
+Run the demo site:
 
-Checks:
+```powershell
+npm run dev:site   # http://localhost:5173
+```
+
+Build/preview checks:
 
 ```powershell
 npm run typecheck
 npm test
 npm run build
-npm run smoke      # builds, launches Electron, plays through the demo, saves screenshots
+npm run build:site
+npm run smoke        # Electron app, plays through the demo
+npm run site:smoke   # builds site, previews it, tests playground + player
 ```
-
-The smoke screenshots go to `%TEMP%\artwrapped-smoke` by default (override with `ARTWRAPPED_SMOKE_DIR`).
 
 ---
 
@@ -66,13 +70,12 @@ These are known and should be addressed before a public release:
 | **JSON index cache** instead of SQLite | No native-module rebuild friction while proving the scanner/player | Move behind a store interface and swap in `better-sqlite3` |
 | **Full rescan every time** | Simplicity; thumbnails are reused by hash | Incremental rescan keyed on path + size + mtime |
 | **npm workspaces** instead of pnpm | Environment has no pnpm/corepack | Switch if desired; layout is unchanged |
-| **No site/demo package yet** | Focused on the auto-slideshow slice | Scaffold `apps/site` with the shared player next |
 | **No telemetry/update clients** | Not needed to validate the show | Implement the opt-out clients and privacy page later; config keys already exist |
 | **No manual date editing** | Read-only review first | Add a date editor and "hide from show" action |
 | **One library root** in the UI | Multiple roots are in the config schema but the UI uses the first | Add root management UI |
 | **Screenshots only configurable via JSON** | Keep the first UI small | Expose in settings |
 | **`scenes.intro/chapter/outro`, `playback.loop` just wired up** | Testing foundation | Add UI toggles and tests |
-| **Audio, custom CSS, recipes, extra themes** | Not core to the first look | Build after the demo/site |
+| **Audio, custom CSS, recipes, extra themes** | Not core to the first look | Build after the v0.1 beta |
 | **Creative-year offset, custom date patterns, timezone overrides** | Schema exists, scanner does not apply them yet | Implement after date review UI |
 
 ## Architecture as built
@@ -80,22 +83,25 @@ These are known and should be addressed before a public release:
 ```
 apps/app/
   src/main/index.ts      Electron lifecycle, IPC, protocol, config/index persistence
-  src/main/scanner.ts    filesystem scan, EXIF, dates, thumbnails, dedupe
-  src/main/scanner.test.ts
   src/preload/index.ts   contextBridge API
   src/renderer/          React library + player host
   src/shared/ipc.ts      shared API types
+apps/site/
+  src/App.tsx            marketing page + interactive demo
+  src/demo.ts            static demo bundle loader/types
+  public/demo/           generated demo assets (gitignored)
+packages/scanner/        filesystem scan, EXIF, dates, thumbnails, dedupe + tests
 packages/core/           pure dates, capture, stats, story engine + tests
 packages/config/         Zod schema, defaults, themes, merge
 packages/player/         shared React player + CSS
 fixtures/demo-art/       generated demo library and manifest
-scripts/                 demo generator, timestamp helper, Playwright smoke
+scripts/                 demo generator, demo bundle, smoke tests
 ```
 
 The renderer never touches the filesystem directly. Images are served through a custom `artwrapped://` protocol backed by the index, and every path is checked to be inside the scanned root.
 
 ## Next development step
 
-See [ROADMAP.md](./ROADMAP.md). The immediate sprint is the public demo site: extract the scanner into a shared Node package, generate a static demo bundle from the fixtures, scaffold `apps/site` with the shared player, add the playground/URL state, and deploy to GitHub Pages.
+The demo site and scanner extraction are built; see [ROADMAP.md](./ROADMAP.md).
 
-After that: date review + overrides, then packaging for the v0.1 Windows beta.
+Next: **Phase 2 — date review and overrides**, then packaging for the v0.1 Windows beta. The site deploys from `main` via GitHub Pages.

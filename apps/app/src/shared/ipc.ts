@@ -1,15 +1,8 @@
 import type { AppConfig } from '@artwrapped/config';
 import type { LibraryIndex } from '@artwrapped/core';
+import type { ScanProgress } from '@artwrapped/scanner';
 
-export type ScanPhase = 'discovering' | 'reading' | 'finishing' | 'done';
-
-export interface ScanProgress {
-  phase: ScanPhase;
-  done: number;
-  total: number;
-  currentFile?: string;
-  message?: string;
-}
+export type { ScanPhase, ScanProgress } from '@artwrapped/scanner';
 
 export interface Bootstrap {
   config: AppConfig;

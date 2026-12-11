@@ -16,7 +16,8 @@
       "@artwrapped/core": ["packages/core/src/index.ts"],
       "@artwrapped/config": ["packages/config/src/index.ts"],
       "@artwrapped/player": ["packages/player/src/index.ts"],
-      "@artwrapped/player/styles.css": ["packages/player/src/styles.css"]
+      "@artwrapped/player/styles.css": ["packages/player/src/styles.css"],
+      "@artwrapped/scanner": ["packages/scanner/src/index.ts"]
     }
   }
 }

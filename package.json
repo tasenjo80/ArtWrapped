@@ -25,6 +25,10 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "fixtures": "node scripts/generate-demo-art.mjs",
+    "demo:bundle": "npm run fixtures && tsx scripts/build-demo.ts",
+    "dev:site": "npm run demo:bundle && npm run dev --workspace @artwrapped/site",
+    "build:site": "npm run demo:bundle && npm run build --workspace @artwrapped/site",
+    "site:smoke": "npm run build:site && node scripts/site-smoke.mjs",
     "smoke": "npm run build && node scripts/smoke.mjs"
   },
   "devDependencies": {
@@ -32,6 +36,7 @@
     "piexifjs": "^1.0.6",
     "playwright": "^1.65.2",
     "sharp": "^0.35.6",
+    "tsx": "^4.23.15",
     "typescript": "^5.9.3",
     "vitest": "^5.1.2"
   }
