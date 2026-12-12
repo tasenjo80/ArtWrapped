@@ -418,9 +418,7 @@ function IntroSlide({
       <p className="aw-intro-text">{scene.introText}</p>
       <div className="aw-meta-row">
         <span>{scene.count} pieces</span>
-        <span className="aw-dot" />
         <span>{scene.drawingDays} drawing days</span>
-        <span className="aw-dot" />
         <span>{scene.dateRange}</span>
       </div>
     </div>
@@ -483,9 +481,7 @@ function OutroSlide({
       <p className="aw-outro-text">{scene.outroText}</p>
       <div className="aw-meta-row">
         <span>{scene.count} pieces</span>
-        <span className="aw-dot" />
         <span>{scene.drawingDays} drawing days</span>
-        <span className="aw-dot" />
         <span>{minutesLabel(seconds)} of art</span>
       </div>
       <div className="aw-end-actions">

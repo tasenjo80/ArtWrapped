@@ -44,8 +44,8 @@ const CHAPTER_OPTIONS: Array<{ value: ChapterOption; label: string }> = [
 ];
 
 const PIECE_OPTIONS = [
-  { value: 8, label: 'Short · 8' },
-  { value: 12, label: 'Medium · 12' },
+  { value: 8, label: 'Short (8 pieces)' },
+  { value: 12, label: 'Medium (12 pieces)' },
   { value: 0, label: 'Everything' },
 ];
 
@@ -95,14 +95,6 @@ function IconGithub(): ReactNode {
   return (
     <svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor" aria-hidden>
       <path d="M12 .6a11.4 11.4 0 0 0-3.6 22.2c.6.1.8-.3.8-.6v-2.2c-3.2.7-3.9-1.4-3.9-1.4-.5-1.3-1.3-1.7-1.3-1.7-1.1-.8.1-.8.1-.8 1.2.1 1.8 1.2 1.8 1.2 1.1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.8-1.6-2.6-.3-5.3-1.3-5.3-5.7 0-1.3.5-2.3 1.2-3.1-.1-.3-.5-1.5.1-3.1 0 0 1-.3 3.2 1.2a11 11 0 0 1 5.8 0c2.2-1.5 3.2-1.2 3.2-1.2.6 1.6.2 2.8.1 3.1.8.8 1.2 1.8 1.2 3.1 0 4.4-2.7 5.4-5.3 5.7.4.4.8 1.1.8 2.2v3.2c0 .3.2.7.8.6A11.4 11.4 0 0 0 12 .6Z" />
-    </svg>
-  );
-}
-
-function IconArrow(): ReactNode {
-  return (
-    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-      <path d="M4 12h15M13 6l6 6-6 6" />
     </svg>
   );
 }
@@ -307,18 +299,8 @@ export default function App(): ReactNode {
 
       <main>
         <section className="hero" id="top">
-          {featuredUrl && (
-            <div className="hero-backdrop" aria-hidden>
-              <img src={featuredUrl} alt="" />
-              <div className="hero-backdrop-shade" />
-            </div>
-          )}
           <div className="hero-inner">
             <div className="hero-copy">
-              <div className="hero-issue">
-                <span className="sticker">No account</span>
-                <span className="site-eyebrow">Studio annual · vol. 01</span>
-              </div>
               <h1>
                 Your year in art,
                 <br />
@@ -336,7 +318,7 @@ export default function App(): ReactNode {
                   onClick={() => setDemoOpen(true)}
                   disabled={!show}
                 >
-                  Play the demo <IconArrow />
+                  Play the demo
                 </button>
                 <a className="site-button" href={LATEST_RELEASE_URL} target="_blank" rel="noreferrer">
                   Download for Windows
@@ -347,24 +329,21 @@ export default function App(): ReactNode {
               </div>
             </div>
 
-            <div className="hero-preview" aria-hidden={!show}>
-              <div className="hero-preview-glow" />
-              <div className="hero-preview-card paper-tape">
-                <div className="site-eyebrow">Demo · {displayYear}</div>
+            <figure className="hero-cover">
+              {featuredUrl && (
+                <img className="hero-cover-art" src={featuredUrl} alt="" aria-hidden />
+              )}
+              <figcaption className="hero-cover-caption">
+                <div className="site-meta">Demo, {displayYear}</div>
                 <div className="hero-year">{displayYear}</div>
                 <div className="hero-preview-title">{show?.title ?? 'My year in art'}</div>
                 <div className="hero-preview-meta">
-                  {show?.stats.totalPieces ?? '—'} pieces ·{' '}
-                  {show ? minutes(estimateShowSeconds(show.scenes)) : '—'} ·{' '}
+                  {show?.stats.totalPieces ?? '—'} pieces,{' '}
+                  {show ? minutes(estimateShowSeconds(show.scenes)) : '—'},{' '}
                   {show?.stats.drawingDays ?? '—'} drawing days
                 </div>
-              </div>
-              {featuredUrl && (
-                <div className="hero-preview-art">
-                  <img src={featuredUrl} alt="" />
-                </div>
-              )}
-            </div>
+              </figcaption>
+            </figure>
           </div>
           <div className="hero-stats">
             <Stat value={bundle ? String(bundle.summary.included) : '—'} label="Demo pieces" />
@@ -376,28 +355,23 @@ export default function App(): ReactNode {
 
         <section className="site-section demo-section" id="demo">
           <div className="section-heading">
-            <div className="site-eyebrow">Try it</div>
             <h2>A wrapped made from the files you already have.</h2>
             <p>
               This is the real player, running on a generated library. Change the chapter
-              rhythm, the length, the theme, or how sketchbook photos are treated — the URL
+              rhythm, the length, the theme, or how sketchbook photos are treated. The URL
               keeps your choices.
             </p>
           </div>
 
           <div className="demo-layout">
             <div className="demo-stage">
-              {featuredUrl && (
-                <img className="demo-stage-art" src={featuredUrl} alt="" aria-hidden />
-              )}
-              <div className="demo-stage-shade" aria-hidden />
               <div className="demo-stage-card">
-                <div className="site-eyebrow">
-                  {displayYear} · {show ? `${show.stats.totalPieces} pieces` : 'loading demo'}
+                <div className="site-meta">
+                  {displayYear}, {show ? `${show.stats.totalPieces} pieces` : 'loading demo'}
                 </div>
                 <h3>{show?.title ?? 'Loading the demo…'}</h3>
                 <div className="demo-stage-meta">
-                  {show ? `${minutes(estimateShowSeconds(show.scenes))} · ${chapters === 'none' ? 'no chapters' : `${chapters} chapters`}` : 'One moment'}
+                  {show ? `${minutes(estimateShowSeconds(show.scenes))}, ${chapters === 'none' ? 'no chapters' : `${chapters} chapters`}` : 'One moment'}
                 </div>
                 <button
                   type="button"
@@ -405,7 +379,7 @@ export default function App(): ReactNode {
                   onClick={() => setDemoOpen(true)}
                   disabled={!show}
                 >
-                  Play the demo <IconArrow />
+                  Play the demo
                 </button>
                 {error && <div className="demo-error">{error}</div>}
               </div>
@@ -413,8 +387,7 @@ export default function App(): ReactNode {
 
             <aside className="playground" aria-label="Demo settings">
               <div className="playground-head">
-                <div className="site-eyebrow">Playground</div>
-                <h3>Make it yours</h3>
+                <h3>Tune the show</h3>
                 <p>These are a few of the settings the app will expose.</p>
               </div>
 
@@ -522,7 +495,6 @@ export default function App(): ReactNode {
         <section className="site-section dating-section" id="dating">
           <div className="section-heading section-heading--split">
             <div>
-              <div className="site-eyebrow">The hard part</div>
               <h2>The file is the timeline.</h2>
             </div>
             <p>
@@ -548,7 +520,6 @@ export default function App(): ReactNode {
             <div className="trail-card">
               <div className="trail-head">
                 <div>
-                  <div className="site-eyebrow">Date trail</div>
                   <h3>{sampleTrail?.fileName ?? 'A piece from the demo'}</h3>
                 </div>
                 {sampleTrail && (
@@ -591,10 +562,9 @@ export default function App(): ReactNode {
 
         <section className="site-section themes-section" id="themes">
           <div className="section-heading">
-            <div className="site-eyebrow">Make it feel like yours</div>
-            <h2>Two starting points. More to come.</h2>
+            <h2>Three starting points. More to come.</h2>
             <p>
-              Themes are data, not code — colors, fonts, backdrop, grain, progress style.
+              Themes are data, not code: colors, fonts, backdrop, grain, progress style.
               Recipes will bundle a theme with settings and be shareable as a single file.
             </p>
           </div>
@@ -628,7 +598,7 @@ export default function App(): ReactNode {
                     )}
                   </span>
                   <span className="theme-card-action">
-                    {themeId === entry.id ? 'Selected · playing next time' : 'Preview this theme'}
+                    {themeId === entry.id ? 'Selected' : 'Preview this theme'}
                   </span>
                 </div>
               </button>
@@ -645,7 +615,6 @@ export default function App(): ReactNode {
 
         <section className="site-section customise-section" id="customise">
           <div className="customise-copy">
-            <div className="site-eyebrow">Built to be tuned</div>
             <h2>Simple by default. JSON when you want it.</h2>
             <p>
               The app is driven by a versioned config with a published schema. Chapter rhythm,
@@ -659,7 +628,7 @@ export default function App(): ReactNode {
               <li>Theme and recipe files, no executable plugins</li>
             </ul>
             <a className="site-text-link" href={CUSTOMIZATION_URL} target="_blank" rel="noreferrer">
-              Read the config reference <IconArrow />
+              Read the config reference
             </a>
           </div>
           <pre className="config-code" aria-label="Example ArtWrapped config">
@@ -683,7 +652,6 @@ export default function App(): ReactNode {
 
         <section className="site-section privacy-section" id="privacy">
           <div className="section-heading">
-            <div className="site-eyebrow">Privacy, honestly</div>
             <h2>Your artwork stays on your machine.</h2>
           </div>
           <div className="privacy-grid">
@@ -715,8 +683,8 @@ export default function App(): ReactNode {
           <div className="site-inline-link">
             <a href={PRIVACY_URL} target="_blank" rel="noreferrer">
               Read the privacy policy
-            </a>{' '}
-            ·{' '}
+            </a>
+            {' or '}
             <a href={ROADMAP_URL} target="_blank" rel="noreferrer">
               See what is next
             </a>
@@ -726,7 +694,7 @@ export default function App(): ReactNode {
         <section className="download-section" id="download">
           <div className="download-card">
             <div>
-              <div className="site-eyebrow">Windows · v0.1.0</div>
+              <div className="site-meta">Windows, v0.1.0</div>
               <h2>ArtWrapped 0.1 is here.</h2>
               <p>
                 An unsigned Windows installer and portable ZIP. Expect a SmartScreen warning.
@@ -736,7 +704,7 @@ export default function App(): ReactNode {
             </div>
             <div className="download-actions">
               <a className="site-button site-button--primary" href={LATEST_RELEASE_URL} target="_blank" rel="noreferrer">
-                Download for Windows <IconArrow />
+                Download for Windows
               </a>
               <a className="site-button" href={RELEASES_URL} target="_blank" rel="noreferrer">
                 All releases
@@ -758,11 +726,11 @@ export default function App(): ReactNode {
           </span>
         </div>
         <div className="footer-copy">
-          MIT licensed · local-first ·{' '}
+          MIT licensed. Local-first.{' '}
           <a href={REPO_URL} target="_blank" rel="noreferrer">
             GitHub
-          </a>{' '}
-          · demo art is generated placeholder work
+          </a>
+          . Demo art is generated placeholder work.
         </div>
       </footer>
 

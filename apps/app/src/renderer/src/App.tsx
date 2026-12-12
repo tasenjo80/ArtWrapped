@@ -29,10 +29,10 @@ const SOURCE_LABELS: Record<string, string> = {
 };
 
 const MAX_PIECE_OPTIONS = [
-  { value: 40, label: 'Short · 40' },
-  { value: 60, label: 'Medium · 60' },
-  { value: 80, label: 'Standard · 80' },
-  { value: 120, label: 'Long · 120' },
+  { value: 40, label: 'Short (40s)' },
+  { value: 60, label: 'Medium (60s)' },
+  { value: 80, label: 'Standard (80s)' },
+  { value: 120, label: 'Long (120s)' },
   { value: 0, label: 'Everything' },
 ];
 
@@ -74,7 +74,6 @@ function ScanOverlay({ progress }: { progress: ScanProgress | null }): ReactNode
   return (
     <div className="scan-overlay">
       <div className="scan-card">
-        <div className="eyebrow">Scanning your library</div>
         <h2 className="scan-title">{progress?.message ?? 'Reading artwork…'}</h2>
         <div className="scan-bar">
           <div className="scan-bar-fill" style={{ width: `${percent}%` }} />
@@ -112,8 +111,7 @@ function SourceBadge({ artwork }: { artwork: Artwork }): ReactNode {
 function EmptyState({ onChoose, busy }: { onChoose: () => void; busy: boolean }): ReactNode {
   return (
     <section className="empty-wrap">
-      <div className="empty-card paper-tape">
-        <div className="eyebrow">Studio annual · vol. 01</div>
+      <div className="empty-card">
         <h1 className="empty-title">
           Your year in art,
           <br />
@@ -397,8 +395,7 @@ export default function App(): ReactNode {
           </div>
         </div>
         <div className="header-meta">
-          <span className="privacy-dot" />
-          <span>Local-first · files stay on your machine</span>
+          <span>Local-first, files stay on your machine</span>
           {bootstrap && <span className="version-pill">v{bootstrap.appVersion}</span>}
         </div>
       </header>
@@ -415,7 +412,6 @@ export default function App(): ReactNode {
 
         {!bootstrap && !error && (
           <div className="loading-state">
-            <div className="eyebrow">Waking up</div>
             <h2>Loading your library…</h2>
           </div>
         )}
@@ -428,7 +424,6 @@ export default function App(): ReactNode {
           <>
             <section className="library-head">
               <div>
-                <div className="eyebrow">The library</div>
                 <h1 className="library-title">
                   {plural(summary.included, 'piece')} across{' '}
                   {plural(summary.years.length, 'year')}
@@ -550,7 +545,7 @@ export default function App(): ReactNode {
                   </div>
                   <div className="play-sub">
                     {show
-                      ? `${plural(show.stats.totalPieces, 'piece')} · ${minutesLabel(showSeconds)} · ${config.show.chapters} chapters`
+                      ? `${plural(show.stats.totalPieces, 'piece')}, ${minutesLabel(showSeconds)}, ${config.show.chapters} chapters`
                       : 'Add artwork or adjust the sketchbook policy, then re-scan.'}
                   </div>
                 </div>
@@ -583,7 +578,6 @@ export default function App(): ReactNode {
             <section className="artwork-section">
               <div className="artwork-head">
                 <div>
-                  <div className="eyebrow">Dating, visible</div>
                   <h2 className="section-title">The pieces</h2>
                 </div>
                 <div className="artwork-head-actions">

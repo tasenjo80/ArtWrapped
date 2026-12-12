@@ -1,6 +1,6 @@
 # Visual Overhaul & Redesign — Research and Plan
 
-Status: approved · 2026-12-11 · implementation in progress
+Status: approved · 2026-12-11 · implementation in progress · AI-trope audit applied 2026-12-12
 
 **Approved decisions:** Studio Annual direction; Bricolage Grotesque + Instrument Sans + DM Mono; subtle paper texture; theme IDs renamed with aliases; **share cards deferred** so this cycle stays focused on visual language.
 
@@ -64,6 +64,8 @@ Sources:
 - **Personality over polish** — the site should feel authored, not templated.
 - **Usability boundaries** — imperfection belongs in the expressive layer; navigation, body text and controls stay clean.
 
+The AI-trope audit below is a counterweight: once tracked labels, tape, stickers and cream/terracotta became generator defaults, copying the trend wholesale stopped signalling “human”. The shipped system keeps the editorial structure, paper logic and ink discipline, and drops the costume.
+
 Sources:
 - [Envato — portfolio design trends 2026](https://elements.envato.com/learn/portfolio-trends)
 - [Codrops — websites that feel human](https://tympanus.net/codrops/2026/08/05/a-canvas-for-individuality-creating-websites-that-feel-unmistakably-human-with-readymag/)
@@ -86,6 +88,46 @@ Sources:
 - [Laarpi — riso zine style](https://laarpi.com/styles/riso-zine)
 - [ayeeye — spot ink interfaces](https://ayeeye.net/posts/claude-opus/spot-ink)
 
+### What “AI-looking” means in 2026
+
+Two waves of tells matter for this project. The first wave is the familiar generator default: indigo/purple gradients, Inter everywhere, a centered hero with a pill badge, three identical icon cards, glass panels, uniform radii and soft shadows, and copy that could belong to any product. The second wave appeared after those were widely banned: cream paper with a terracotta accent and italic serif display, near-black with one neon accent, broadsheet hairlines, tracked all-caps eyebrows, monospace micro-labels, middot meta strings, an arrow welded to every link, and cards that lift on hover even when they are not clickable.
+
+Both waves share the same root cause: default decisions repeated without a reason from the subject. One tell proves nothing; four or five together read as generated. The fix is not a new ban list. It is choosing paper, ink, type and composition from the product’s own world and keeping those decisions consistent.
+
+Sources:
+- [The New Yorker — the A.I.-design aesthetic taking over the internet](https://www.newyorker.com/culture/infinite-scroll/the-ai-design-aesthetic-thats-taking-over-the-internet)
+- [Capital & Compute — how to fix AI slop, tell by tell](https://capitalandcompute.net/blog/fix-ai-slop-design/)
+- [Build to Launch — AI slop website design](https://buildtolaunch.ai/p/fix-ai-slop-website-design)
+- [Anti Web Slop — what is AI slop in web design](https://antiwebslop.com/en/guides/what-is-ai-slop-in-web-design)
+- [Sailop — AI slop field guide 2026](https://sailop.com/blog/ai-slop-2026-state-of-the-ai-generated-web)
+
+**Audit corrections shipped with Studio Annual**
+
+| Tell | What we had | Correction |
+|---|---|---|
+| Cream + terracotta “editorial” palette | Warm cream paper with a soft coral accent, close to the current model-interface look | Cooler archival paper `#ECECE4`, deeper print red `#CF3F2E`, teal and sun as spot inks; grotesque display, not italic serif |
+| Tracked all-caps eyebrow over every section | `STUDIO ANNUAL · VOL. 01` and similar labels on almost every surface | Removed; headings and section copy carry the hierarchy |
+| Middot meta strings and an arrow on every link | `Short · 8`, `Design · Code · Strategy`, arrow icons on CTAs and links | Commas or plain sentences; the only arrow left marks first-to-last progression |
+| Tiny uppercase monospace labels | Source badges, field labels, captions, filters, buttons | Sentence case with tighter tracking; mono reserved for dates, files and source values |
+| Pill badges and pill CTAs | Rounded-pill buttons, chips and version tags | Rectangular stamps and buttons, 2–5px radius |
+| Purple gradients, glassmorphism, blurred blobs | Ambient radial washes, translucent blurred header, glow behind the hero card | Flat paper, opaque header, ink rules, one framed plate |
+| Three identical cards with an icon on top | Generic feature-card grid | Source cards show real dating data; privacy cards became a ruled ledger; theme cards preview the actual themes |
+| Tape, stickers and rotated scrapbook chrome | Paper-tape pseudo-elements, sticker badges, rotated monogram | Removed; one slightly rotated art print remains, the mark is a plain printed stamp |
+| Hard offset shadow on every card | Offset shadows on practically every panel | Removed from cards; kept only as a press affordance on buttons |
+| Colored word in the hero headline | Coral `<em>` word | Ink headline with a coral rule underline |
+| Hover lift on non-clickable cards | Artwork and theme cards rising on hover | Removed; clickable controls still respond |
+| Glowing status dot | Green dot beside “Local-first” | Removed; the sentence is enough |
+| Blurred art hero + glow + gradient wash | Hero backdrop, halftone overlay and glowing preview | Hero is type plus one framed artwork; the demo stage is a dark screen with a paper cover card |
+| Generic transformation copy | “Cinematic auto-slideshow” was the main exception | Keep concrete file/date language; read every line aloud and cut anything that could sell a different product |
+
+**Rules for the next surfaces**
+
+- If a treatment could be pasted onto any AI startup page, cut it.
+- Mono is for data, not decoration.
+- No fake liveness, fake precision, invented counts or testimonials.
+- Texture and motion must come from the physical metaphor (paper, ink, projection), not a global overlay.
+- When a section becomes a grid of equal cards, ask whether it is data (keep) or decoration (cut).
+
 ### Accessibility constraints
 
 The expressive layer is allowed to be imperfect; the functional layer is not. The redesign must respect:
@@ -105,7 +147,7 @@ Reference: [W3C WCAG 2.2 quick reference](https://www.w3.org/WAI/WCAG22/quickref
 **Strengths to keep**
 
 - Art is already the hero in the player.
-- The cream/coral Playdate palette is warm, memorable and distinct from Spotify green.
+- The warm, high-contrast Playdate palette was memorable and distinct from Spotify green; the new paper/ink system keeps that warmth in its red and gold spot inks without the cream/terracotta default.
 - The date trail/source badges are honest and unusual.
 - The site has a real point of view; it is not a generic SaaS page.
 - The player pacing and scene structure are good.
@@ -157,10 +199,11 @@ This is not “scrapbook UI” and not “corporate Wrapped”. The scrapbook is
 
 ### Colour
 
-- Paper: warm cream `#F6EEDF` (primary), cool paper `#F1EEE6` (alternate).
-- Ink: `#211D18` (reading text), soft ink `#4B433A`.
-- Inks: coral `#EF5B45`, teal `#2A9D8F`, marigold `#F3B63F`, lilac `#BBA7DB`.
+- Paper: cool archival paper `#ECECE4` (primary), alternate `#E8E9E2`.
+- Ink: `#1D1D19` (reading text), soft ink `#514D45`.
+- Inks: coral `#CF3F2E`, teal `#2F6D64`, marigold `#C99A2E`, lilac `#857A9C`.
 - Semantic: success teal, warning marigold, danger rust, info blue.
+- The earlier cream `#F6EEDF` / coral `#E85D44` palette was retired: it landed on the second-wave “AI editorial” look (cream, terracotta, tracked labels). The new paper is cooler and the red is a print ink, not a soft interface accent.
 - Per-scene surfaces use **two inks + paper**; overprint areas multiply. Body text is always solid ink.
 - Contrast is checked before a colour enters the system; coral is for large display/buttons, not 12px body text.
 
@@ -179,28 +222,28 @@ Type scale: 12 / 14 / 16 / 20 / 28 / 40 / 64 / 96 / 128; tight display tracking;
 ### Layout & components
 
 - 12-column editorial grid with a 4/8 and 3/9 asymmetric bias; full-bleed covers.
-- Paper cards with 1.5px ink rules, minimal shadows; tape/sticker accents only on expressive pages.
-- **Light-table mode** for library/review: clean cream, contact-sheet grid, inspector rail.
+- Paper panels with 1.5px ink rules and almost no shadows. No tape/sticker chrome; any tactile accent must be real scanned material, not CSS.
+- **Light-table mode** for library/review: clean paper, contact-sheet grid, inspector rail.
 - Components: InkButton, StampChip, PaperPanel, IndexTab, FieldRow, ProgressPress, SceneFrame, Cover, Plate, Spread, Colophon.
-- Icons: custom 1.75px rounded line set, plus a small hand-drawn doodle library (arrows, stars, circles, underlines, tape, stamps).
-- Texture: SVG grain (2–4%), halftone dots, paper fibres; never over body copy.
-- Motion: 120–220ms press/spring, page-turn wipes, sticker stick; no long float/fade; reduced-motion fallback.
+- Icons: custom 1.75px rounded line set, plus a small hand-drawn doodle library (arrows, stars, circles, underlines, stamps).
+- Texture: no global grain overlay; texture belongs to the player backdrop or a deliberately scanned asset, never on body copy.
+- Motion: 120–220ms press/spring, page-turn wipes, stamp press; no long float/fade; reduced-motion fallback.
 
 ### Themes as a family
 
 Keep IDs for backward compatibility, redesign their tokens:
 
-- `playdate` → **Studio Day** (cream/coral, warmest, default).
-- `paper` → **Gallery Paper** (cool paper, ink/teal, quieter).
-- `gallery-dark` → **Night Studio** (deep ink, fluorescent coral/teal, not a simple inversion).
+- `playdate` → **Studio Day** (cool paper, print red, warmest, default).
+- `paper` → **Gallery Paper** (cool grey-green paper, ink/teal, quieter).
+- `gallery-dark` → **Night Studio** (warm darkroom black with a safelight coral, not a near-black page with a neon accent).
 - Add **Riso** (two-ink experimental theme) if time permits.
 
 Theme schema v2 adds optional `texture`, `shape`, `displayAlt`, `motion` tokens; old configs migrate with defaults. Recipe export remains data-only.
 
 ### Brand
 
-- Wordmark: “ArtWrapped” set in Bricolage with a slightly off-register coral/teal shadow.
-- Mark: a hand-cut “AW” sticker; keep the monogram idea but make it ownable.
+- Wordmark: “ArtWrapped” set in Bricolage, solid ink. No off-register shadow, no gradient.
+- Mark: a plain printed “AW” stamp. Not a rotated sticker, not a glow, not a Lucide-like glyph.
 - Assets: icon/favicon, OG image, installer icon, social avatar, share-card watermark.
 - Voice: warm, plain, slightly funny; never “unlock your creative journey”.
 
@@ -338,6 +381,7 @@ First applied output after the system:
 ## 10. Success criteria
 
 - One visual grammar across app, player, site and release assets.
+- Passes the AI-trope audit: no tracked all-caps eyebrows, middot meta strings, pill-badge heroes, stacked gradients, glass panels, fake liveness, or hard shadows on every card.
 - No hardcoded visual values outside the design package.
 - WCAG AA on functional text/controls; reduced-motion mode passes.
 - Player 60fps on the demo; scan/show flows unchanged.

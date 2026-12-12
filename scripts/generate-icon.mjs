@@ -10,9 +10,9 @@ const outDir = path.join(root, 'apps/app/resources');
 const tempDir = path.join(root, 'node_modules/.cache/artwrapped-icon');
 
 const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" rx="15" fill="#f25f45"/>
-  <path d="M14 48 27.5 17h7L48 48h-8.6l-1.8-5H25.1l-1.8 5h-8.2Zm12.8-12.2h6.3l-3.1-8.6-3.2 8.6Z" fill="#fffaf3"/>
-  <circle cx="49" cy="15" r="4.5" fill="#f3b63f"/>
+  <rect width="64" height="64" rx="15" fill="#cf3f2e"/>
+  <path d="M14 48 27.5 17h7L48 48h-8.6l-1.8-5H25.1l-1.8 5h-8.2Zm12.8-12.2h6.3l-3.1-8.6-3.2 8.6Z" fill="#f8f8f3"/>
+  <circle cx="49" cy="15" r="4.5" fill="#c99a2e"/>
 </svg>`;
 
 const sizes = [16, 24, 32, 48, 64, 128, 256];

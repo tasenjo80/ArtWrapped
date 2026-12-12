@@ -262,7 +262,6 @@ export function DateReview({
       <div className="review-shell">
         <header className="review-head">
           <div>
-            <div className="eyebrow">Dating, editable</div>
             <h2>Review dates</h2>
           </div>
           <div className="review-head-meta">
@@ -458,7 +457,7 @@ export function DateReview({
 
                 <div className="review-candidates">
                   <div className="review-candidates-head">
-                    <span className="eyebrow">Date trail</span>
+                    <span className="review-section-label">Date trail</span>
                     <span>{selected.candidates.length} candidates</span>
                   </div>
                   {selected.candidates.map((candidate) => {

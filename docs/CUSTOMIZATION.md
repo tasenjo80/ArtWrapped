@@ -236,11 +236,11 @@ A theme is JSON, resolved to CSS variables.
 {
   "name": "Studio Day",
   "colors": {
-    "bg": "#f6eedf",
-    "surface": "#fffaf1",
-    "fg": "#241f1a",
-    "muted": "#6f6253",
-    "accent": "#e85d44"
+    "bg": "#ecece4",
+    "surface": "#f8f8f3",
+    "fg": "#1d1d19",
+    "muted": "#5f5a51",
+    "accent": "#cf3f2e"
   },
   "fonts": {
     "display": "Bricolage Grotesque Variable",
