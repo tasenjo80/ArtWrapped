@@ -1,8 +1,8 @@
 # Next Steps Roadmap
 
-Status: v0.2.0 Studio Annual shipped · 2026-12-12
+Status: v0.2.0 shipped · v0.3 planning · 2026-12-12
 
-The prototype vertical slice is running and the static demo site is live. v0.2.0, date review and Windows packaging are complete. See [PROTOTYPE.md](./PROTOTYPE.md).
+The prototype vertical slice is running and the static demo site is live. v0.2.0, date review and Windows packaging are complete. v0.3 is planned in [REAL-LIBRARIES.md](./REAL-LIBRARIES.md). See [PROTOTYPE.md](./PROTOTYPE.md).
 
 This roadmap is about turning that slice into something people can try, trust, download, and customise.
 
@@ -30,7 +30,7 @@ This roadmap is about turning that slice into something people can try, trust, d
 
 ## 2. Guiding sequence
 
-**Immediate next track (recommended):** real libraries and performance. Studio Annual is shipped as v0.2.0; the next work is a 2k-piece benchmark, SQLite + incremental/worker scanning, and the full settings UI. Share cards remain deferred until the data layer is stable.
+**Immediate next track:** real libraries and performance, planned in [REAL-LIBRARIES.md](./REAL-LIBRARIES.md). Studio Annual shipped as v0.2.0. The next work is a 2k-piece benchmark, SQLite + incremental scanning, and a utility-process scanner. Settings follow as v0.3.1 if the scale work needs the full window. Share cards remain deferred until the data layer is stable.
 
 1. **Make it showable** — a static demo site using the real player.
 2. **Make it trustworthy** — users must be able to correct dates before a public beta.
@@ -51,7 +51,8 @@ The order is deliberate: date trust and the demo matter more than SQLite; networ
 | **Demo site** | Show it off | Static site + interactive demo using bundled art and the real player | Demo plays start-to-finish on GitHub Pages; playground + shareable URLs |
 | **v0.1 public beta** | Trustworthy & shareable | Date review + overrides + bulk repair, Windows installer/portable, GitHub release, download CTA | **Shipped** |
 | **v0.2 Studio Annual** | Visual refresh | Design system, app/player/site restyle, theme aliases, no new core features | **Shipped** |
-| **v0.3** | Real libraries | SQLite + incremental scan + worker, full settings, import/export | 2k-file library meets performance targets; config round-trips |
+| **v0.3.0 Real libraries** | Speed and scale | SQLite index, incremental multi-root scan, utility-process scanner, paginated library | 2k-file scan meets targets; v0.2 data migrates |
+| **v0.3.1 Settings** | Make it yours | Full schema-driven settings, profile/config import-export, JSON Schema | Every documented setting reachable; profile round-trips |
 | **v0.4** | Privacy & onboarding | First-run wizard, update checks, anonymous telemetry, network log | Opt-out E2E proves zero requests; privacy page matches reality |
 | **v1.0** | The customisable release | Theme/recipe gallery, share cards/MP4, audio, accessibility polish, docs | Stable release quality; platform decision for macOS/Linux |
 | **Post-v1** | Feature brainstorm | Style evolution, streaks, archetypes, etc. | Chosen from beta feedback, not speculation |
@@ -130,36 +131,36 @@ v0.1 and v0.2 ship with **no network features**. That is compatible with the loc
 
 **Public beta gate:** Phase 1 + 2 + 3 complete, plus 3–5 artists testing real folders.
 
-### Phase 4 — Real libraries and performance (3–4 focused days)
+### Phase 4 — Real libraries and performance (~15 focused days)
 
-**Goal:** a 2,000-file library is pleasant, not just survivable.
+**Goal:** a 2,000-file library is pleasant, not just survivable. Full plan: [REAL-LIBRARIES.md](./REAL-LIBRARIES.md).
 
 - Benchmark current JSON index and full rescan at 500 / 2,000 / 5,000 files before choosing the next storage step.
-- Move persistence behind a store interface; migrate to SQLite (`better-sqlite3`) if benchmarks justify it. Add the electron-rebuild/packaging spike and rerun the packaged smoke test.
-- Incremental scan keyed on path + size + mtime:
+- Move persistence behind a store interface; migrate to SQLite with `node:sqlite` (no native rebuild). Prove it in the packaged app.
+- Incremental multi-root scan keyed on path + size + mtime, with content-hash verification and metadata versioning:
   - Reuse unchanged records.
-  - Remove deleted files.
+  - Soft-delete missing files.
   - Preserve overrides by relative path.
   - Clean orphan thumbnails.
-- Move scanning to a worker thread / utility process; keep cancel and progress responsive.
-- Add a scan result report: skipped, corrupt, too small, warnings.
+- Move scanning to a utility process; keep cancel and progress responsive.
+- Add a scan result report: skipped, corrupt, too small, offline, warnings.
+- Paginate the library and date review; stop sending the full index to the renderer.
 - Targets: 2k cold scan with thumbnails < 90 s; warm rescan < 3 s; player 60 fps; bounded memory.
 
 **Done when:** 2k files scan reliably, a rescan is near-instant, and the UI never freezes.
 
-### Phase 5 — Full customisation (3–4 focused days)
+### Phase 5 — Full customisation (4–5 focused days)
 
-**Goal:** deliver on "as customisable as possible" without turning the UI into a wall of toggles.
+**Goal:** deliver on "as customisable as possible" without turning the UI into a wall of toggles. Full plan: [REAL-LIBRARIES.md](./REAL-LIBRARIES.md).
 
 - Settings UI with sections: Library, Dates, Show, Look, Audio, Privacy, Advanced.
-- Expose every key in the config schema; simple presets at the top, advanced JSON editor behind a disclosure.
+- Expose every working key in the config schema; simple presets at the top, advanced JSON editor behind a disclosure.
 - Validate, reset, import, export; generate and publish the JSON Schema for editor autocomplete.
-- Theme import/export and a theme editor for colors, fonts, backdrop, effects, progress.
-- Recipe (settings + theme) import/export; ship a few built-in recipes.
-- Auto-palette mode: derive accents from artwork and interpolate between slides.
-- Site: theme/recipe gallery, each with a "preview with this recipe" demo link.
+- Theme import/export. A visual theme editor and recipe gallery are v1.0 polish.
+- Profile import/export: config + overrides in one validated file.
+- Leave network/audio controls out until their clients exist; do not ship dead toggles.
 
-**Done when:** every documented setting is reachable without hand-editing JSON, and a shared recipe reproduces the same look elsewhere.
+**Done when:** every documented setting that affects the current app is reachable without hand-editing JSON, and a profile round-trips.
 
 ### Phase 5b — Shareable moments (2–3 focused days)
 
@@ -256,7 +257,7 @@ v0.1 and v0.2 ship with **no network features**. That is compatible with the loc
 - AI-design trope audit and corrections; screenshots and docs refreshed.
 - v0.2.0 tagged and released.
 
-**Next:** Phase 4 — real libraries and performance: benchmark a 2k-piece folder, then SQLite + incremental/worker scanning and the full settings UI.
+**Next:** Phase 4 — real libraries and performance, following [REAL-LIBRARIES.md](./REAL-LIBRARIES.md): benchmark a 2k-piece folder, then SQLite + incremental multi-root scanning and a utility-process scanner. Settings follow as v0.3.1.
 
 ---
 

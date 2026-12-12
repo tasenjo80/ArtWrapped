@@ -113,7 +113,8 @@ The renderer never touches the filesystem directly. Images are served through a 
 
 v0.2.0 is packaged and the demo is live. Follow [ROADMAP.md](./ROADMAP.md):
 
-- v0.3: real libraries (incremental scan/SQLite if benchmarks demand), full settings, import/export.
+- v0.3.0: real libraries (SQLite, incremental multi-root scan, utility-process scanner, paginated library) — [REAL-LIBRARIES.md](./REAL-LIBRARIES.md).
+- v0.3.1: full settings, import/export and JSON Schema.
 - Share cards remain deferred until the data layer is stable.
 - v0.4: onboarding, opt-out update checks and telemetry.
 - v1.0: accessibility, audio, docs, macOS spike.
