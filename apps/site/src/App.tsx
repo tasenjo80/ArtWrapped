@@ -694,12 +694,12 @@ export default function App(): ReactNode {
         <section className="download-section" id="download">
           <div className="download-card">
             <div>
-              <div className="site-meta">Windows, v0.1.0</div>
-              <h2>ArtWrapped 0.1 is here.</h2>
+              <div className="site-meta">Windows, v0.2.0</div>
+              <h2>ArtWrapped 0.2 is here.</h2>
               <p>
-                An unsigned Windows installer and portable ZIP. Expect a SmartScreen warning.
-                Pick the demo folder from the repo to try it instantly, or point it at your own
-                artwork. Read-only, local, and fully offline.
+                The Studio Annual visual refresh, in an unsigned Windows installer and portable
+                ZIP. Expect a SmartScreen warning. Pick the demo folder from the repo to try it
+                instantly, or point it at your own artwork. Read-only, local, and fully offline.
               </p>
             </div>
             <div className="download-actions">

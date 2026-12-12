@@ -1,6 +1,6 @@
 # Prototype Notes
 
-Status: **v0.1.0 Windows beta + Studio Annual visual overhaul in progress** (2026-12-11)
+Status: **v0.2.0 Studio Annual shipped** (2026-12-12)
 
 - Demo: https://tasenjo80.github.io/ArtWrapped/
 - App source: https://github.com/tasenjo80/ArtWrapped
@@ -84,7 +84,7 @@ These are known and should be addressed before a public release:
 | **One library root** in the UI | Multiple roots are in the config schema but the UI uses the first | Add root management UI |
 | **Screenshots only configurable via JSON** | Keep the first UI small | Expose in settings |
 | **`scenes.intro/chapter/outro`, `playback.loop` just wired up** | Testing foundation | Add UI toggles and tests |
-| **Audio, custom CSS, recipes, extra themes** | Not core to the first look | Build after the v0.1 beta |
+| **Audio, custom CSS, recipes, extra themes** | Not core to the first look | Build after the v0.2 beta |
 | **Creative-year offset, custom date patterns, timezone overrides** | Schema exists, scanner does not apply them yet | Implement after date review UI |
 
 ## Architecture as built
@@ -111,9 +111,9 @@ The renderer never touches the filesystem directly. Images are served through a 
 
 ## Next development step
 
-v0.1.0 is packaged and the demo is live. Follow [ROADMAP.md](./ROADMAP.md):
+v0.2.0 is packaged and the demo is live. Follow [ROADMAP.md](./ROADMAP.md):
 
-- v0.2: real libraries (incremental scan/SQLite if benchmarks demand), full settings, import/export.
-- Phase 5b: share cards, then basic MP4.
-- v0.3: onboarding, opt-out update checks and telemetry.
+- v0.3: real libraries (incremental scan/SQLite if benchmarks demand), full settings, import/export.
+- Share cards remain deferred until the data layer is stable.
+- v0.4: onboarding, opt-out update checks and telemetry.
 - v1.0: accessibility, audio, docs, macOS spike.

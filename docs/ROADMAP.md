@@ -1,8 +1,8 @@
 # Next Steps Roadmap
 
-Status: v0.1.0 Windows beta shipped · 2026-12-11
+Status: v0.2.0 Studio Annual shipped · 2026-12-12
 
-The prototype vertical slice is running and the static demo site is live. v0.1.0, date review and Windows packaging are complete. See [PROTOTYPE.md](./PROTOTYPE.md).
+The prototype vertical slice is running and the static demo site is live. v0.2.0, date review and Windows packaging are complete. See [PROTOTYPE.md](./PROTOTYPE.md).
 
 This roadmap is about turning that slice into something people can try, trust, download, and customise.
 
@@ -15,27 +15,26 @@ This roadmap is about turning that slice into something people can try, trust, d
 - Sketchbook-photo policy, captured/scanned date kinds, per-root config support.
 - Show engine: years, chapters, sampling, stats, compare, outro.
 - Player: Ken Burns, transitions, controls, fullscreen, speed, themes.
-- Read-only date provenance in the library view.
+- Date review, overrides, bulk repair, hide/favourite.
+- Studio Annual visual system across app, player and site.
 - Static demo site with the shared player, playground and shareable URL state.
 - Generated demo library covering the awkward metadata cases.
 
 **Not built yet**
-- Manual date correction / hide / favourite.
-- Installer and GitHub release pipeline.
 - SQLite, incremental scanning, worker-thread scanning.
 - Full settings UI, recipes, theme editor.
 - First-run wizard, update check, telemetry.
-- Audio, accessibility pass, share/export features.
+- Share/export features, audio, full accessibility pass.
 
 ---
 
 ## 2. Guiding sequence
 
-**Immediate next track (recommended):** the Studio Annual visual overhaul plus share cards, documented in [DESIGN-OVERHAUL.md](./DESIGN-OVERHAUL.md). Run a one-day performance benchmark in parallel. The functional phases below resume after the design-system checkpoint.
+**Immediate next track (recommended):** real libraries and performance. Studio Annual is shipped as v0.2.0; the next work is a 2k-piece benchmark, SQLite + incremental/worker scanning, and the full settings UI. Share cards remain deferred until the data layer is stable.
 
 1. **Make it showable** — a static demo site using the real player.
 2. **Make it trustworthy** — users must be able to correct dates before a public beta.
-3. **Make it downloadable** — Windows installer + portable ZIP + release automation.
+3. **Make it downloadable** — Windows installer + portable EXE + release automation.
 4. **Make it scale** — real libraries, faster rescans, stable storage.
 5. **Make it yours** — full settings, themes, recipes.
 6. **Make it responsible** — onboarding, opt-out update check + telemetry, network transparency.
@@ -51,12 +50,13 @@ The order is deliberate: date trust and the demo matter more than SQLite; networ
 |---|---|---|---|
 | **Demo site** | Show it off | Static site + interactive demo using bundled art and the real player | Demo plays start-to-finish on GitHub Pages; playground + shareable URLs |
 | **v0.1 public beta** | Trustworthy & shareable | Date review + overrides + bulk repair, Windows installer/portable, GitHub release, download CTA | **Shipped** |
-| **v0.2** | Real libraries | SQLite + incremental scan + worker, full settings, import/export | 2k-file library meets performance targets; config round-trips |
-| **v0.3** | Privacy & onboarding | First-run wizard, update checks, anonymous telemetry, network log | Opt-out E2E proves zero requests; privacy page matches reality |
+| **v0.2 Studio Annual** | Visual refresh | Design system, app/player/site restyle, theme aliases, no new core features | **Shipped** |
+| **v0.3** | Real libraries | SQLite + incremental scan + worker, full settings, import/export | 2k-file library meets performance targets; config round-trips |
+| **v0.4** | Privacy & onboarding | First-run wizard, update checks, anonymous telemetry, network log | Opt-out E2E proves zero requests; privacy page matches reality |
 | **v1.0** | The customisable release | Theme/recipe gallery, share cards/MP4, audio, accessibility polish, docs | Stable release quality; platform decision for macOS/Linux |
 | **Post-v1** | Feature brainstorm | Style evolution, streaks, archetypes, etc. | Chosen from beta feedback, not speculation |
 
-v0.1 ships with **no network features**. That is compatible with the local-first policy and gives us time to build the update/telemetry clients carefully in v0.3. The privacy page will say so.
+v0.1 and v0.2 ship with **no network features**. That is compatible with the local-first policy and gives us time to build the update/telemetry clients carefully in v0.4. The privacy page will say so.
 
 ---
 
@@ -110,10 +110,10 @@ v0.1 ships with **no network features**. That is compatible with the local-first
 
 **Goal:** a downloadable v0.1.0 that people can run without a dev environment.
 
-**Status:** complete. Installer, portable ZIP, icon and release workflow are in place; the release is unsigned.
+**Status:** complete. Installer, portable EXE, icon and release workflow are in place; the release is unsigned.
 
 - Add `electron-builder`:
-  - Windows NSIS installer + portable ZIP.
+  - Windows NSIS installer + portable EXE.
   - App icon, product name, `appId`, version, license.
   - Include `out/`, production deps (`sharp`, `exifr`, `picomatch`); verify `sharp` loads in the packaged app.
   - Unpacked `--dir` build first, then installer; test on a clean Windows profile.
@@ -243,13 +243,20 @@ v0.1 ships with **no network features**. That is compatible with the local-first
 
 **Sprint 3: Windows beta — complete**
 
-- Electron-builder NSIS installer + portable ZIP, icon, unsigned.
+- Electron-builder NSIS installer + portable EXE, icon, unsigned.
 - Packaged-app smoke test passed against `release/win-unpacked`.
 - Release workflow and checksums added.
 - Site download CTA points at the latest GitHub Release.
 - v0.1.0 tagged and released.
 
-**Next:** the Studio Annual visual overhaul and share cards ([DESIGN-OVERHAUL.md](./DESIGN-OVERHAUL.md)), then Phase 4 (real libraries/performance).
+**Sprint 4: Studio Annual — complete**
+
+- Design research, Studio Annual direction and token package.
+- Visual overhaul across app, player and demo site; theme IDs renamed with aliases.
+- AI-design trope audit and corrections; screenshots and docs refreshed.
+- v0.2.0 tagged and released.
+
+**Next:** Phase 4 — real libraries and performance: benchmark a 2k-piece folder, then SQLite + incremental/worker scanning and the full settings UI.
 
 ---
 
@@ -269,7 +276,7 @@ v0.1 ships with **no network features**. That is compatible with the local-first
 
 ### Still open
 
-1. **Beta network posture:** confirm v0.1 is offline-only, with update/telemetry in v0.2/v0.3 (recommended).
+1. **Beta network posture:** confirm v0.1/v0.2 are offline-only, with update/telemetry in v0.4 (recommended).
 2. **Beta testers:** identify 3–5 artists with real, messy folders.
 3. **Telemetry backend:** serverless collector vs self-hosted (needed by Phase 6, not now).
 4. **Custom domain:** decide before public launch, if wanted.
@@ -291,7 +298,7 @@ v0.1 ships with **no network features**. That is compatible with the local-first
 
 ## 9. After the beta: feature brainstorm gate
 
-Do not build these yet. Bring them to testers and rank them after v0.1:
+Do not build these yet. Bring them to testers and rank them after v0.2:
 
 - Style evolution: January vs. December, year-over-year.
 - Streaks, drawing calendar/heatmap, longest session, most productive day.

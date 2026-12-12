@@ -41,10 +41,18 @@ jobs:
           draft: false
           prerelease: false
           body: |
-            First Windows beta of ArtWrapped.
+            ArtWrapped 0.2.0 — Studio Annual.
+
+            The Studio Annual visual refresh across the app, player and demo site.
+
+            - New look: cool archival paper, print inks and Bricolage Grotesque / Instrument Sans / DM Mono.
+            - Refined Studio Day, Gallery Paper and Night Studio themes; old theme IDs still resolve.
+            - Date review: hide or favourite an undated piece without forcing a date override.
+            - Removed the AI-design tells from the first pass, including tracked all-caps labels, pill-badge heroes, tape/sticker chrome and uniform card shadows.
+            - Updated icon, screenshots and docs.
 
             - Unsigned build: Windows SmartScreen will warn. Choose "More info" → "Run anyway" if you trust the source.
-            - Installer: `ArtWrapped-0.1.0-Setup.exe`
-            - Portable: `ArtWrapped-0.1.0-Portable.exe`
+            - Installer: `ArtWrapped-0.2.0-Setup.exe`
+            - Portable: `ArtWrapped-0.2.0-Portable.exe`
             - SHA-256 checksums: `SHA256SUMS.txt`
-            - Fully offline. No account, no telemetry, no update client in this build.
+            - Fully offline. No account, telemetry or update client in this build.

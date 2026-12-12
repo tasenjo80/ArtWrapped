@@ -1,6 +1,6 @@
 # Visual Overhaul & Redesign — Research and Plan
 
-Status: approved · 2026-12-11 · implementation in progress · AI-trope audit applied 2026-12-12
+Status: shipped in v0.2.0 · 2026-12-12 · AI-trope audit applied
 
 **Approved decisions:** Studio Annual direction; Bricolage Grotesque + Instrument Sans + DM Mono; subtle paper texture; theme IDs renamed with aliases; **share cards deferred** so this cycle stays focused on visual language.
 
@@ -409,10 +409,8 @@ Remaining implementation choices:
 
 ---
 
-## 12. Recommendation
+## 12. Outcome
 
-Studio Annual, the Bricolage/Instrument/DM Mono type system, subtle paper and alias-compatible theme IDs are approved. The foundation, player, app and site revisions are now in progress; share cards are intentionally deferred.
+Studio Annual, the Bricolage/Instrument/DM Mono type system, archival paper and alias-compatible theme IDs shipped in **v0.2.0**. The foundation, player, app and site revisions are complete, the AI-trope audit is applied, and share cards remain intentionally deferred.
 
-The redesign remains roughly three focused weeks. The v0.1 app stays available while the 0.2 visual branch is built.
-
-This is the next best course of action because it raises perceived quality, creates the artifact people share, and turns the existing visual experiments into a system that every future feature can reuse.
+v0.1 stays available on the releases page; v0.2 is the current beta. The design track is closed, and the next work is the real-library/performance phase in [ROADMAP.md](./ROADMAP.md).

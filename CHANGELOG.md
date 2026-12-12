@@ -1,10 +1,17 @@
 # Changelog
 
-## Unreleased
+## 0.2.0 — 2026-12-12
 
-- Studio Annual visual overhaul: Bricolage Grotesque / Instrument Sans / DM Mono, cool archival paper system, editorial app/site surfaces.
+Studio Annual visual refresh. Same local-first beta, new surface.
+
+### Visual
+- Studio Annual system across app, player and site: Bricolage Grotesque / Instrument Sans / DM Mono, cool archival paper, print inks and editorial composition.
 - Renamed themes to Studio Day, Gallery Paper and Night Studio; old IDs remain as aliases.
-- Removed AI-design tells from the visual system: tracked all-caps eyebrows, middot meta strings, pill-badge heroes, tape/sticker chrome, ambient gradient blobs, glass headers and hard shadows on every card. Palette moved off the cream/terracotta default.
+- Removed AI-design tells from the visual system: tracked all-caps eyebrows, middot meta strings, pill-badge heroes, tape/sticker chrome, ambient gradient blobs, glass headers and hard shadows on every card.
+- New printed-cover hero, projector-screen demo stage and three-up theme swatch book on the site.
+- Updated app icon, docs and screenshots.
+
+### App
 - Allow hiding or favouriting an undated piece without forcing a date override.
 
 ## 0.1.0 — 2026-12-11
@@ -21,7 +28,7 @@ First Windows beta.
 - Year timeline with chapters, stats, first-vs-last compare and a deterministic player.
 - Playdate, Gallery Dark and Paper themes.
 - Offline-only build: no telemetry or update client.
-- Windows NSIS installer + portable ZIP (unsigned).
+- Windows NSIS installer + portable EXE (unsigned).
 
 ### Site
 - Static demo using the shared player and generated library.

@@ -198,7 +198,7 @@ The original S/M/L labels are optimistic for anything that adds a new screen or 
 
 ## Agent additions (shelved)
 
-These are proposals from the build side. They are deliberately **not** in the roadmap; they are parked until after v0.1 and beta feedback.
+These are proposals from the build side. They are deliberately **not** in the roadmap; they are parked until after v0.2 and beta feedback.
 
 ### Realistic extensions
 
@@ -242,4 +242,4 @@ These are proposals from the build side. They are deliberately **not** in the ro
 | Stylus telemetry | Record pen pressure/time from supported tablets for real session stats | L | Low |
 | 3D studio gallery | A walkable 3D room of the year's work | L | Low |
 
-**Shelved.** No dates, no commitments; revisit only after v0.1 beta feedback.
+**Shelved.** No dates, no commitments; revisit only after v0.2 beta feedback.
