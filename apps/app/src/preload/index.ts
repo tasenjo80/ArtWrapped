@@ -15,6 +15,7 @@ const api: ArtwrappedApi = {
   addRoot: () => ipcRenderer.invoke('library:add-root') as Promise<AppConfig | null>,
   scan: (request?: ScanRequest) =>
     ipcRenderer.invoke('library:scan', request ?? {}) as Promise<LibraryIndex>,
+  cancelScan: () => ipcRenderer.invoke('library:cancel-scan') as Promise<boolean>,
   saveConfig: (patch: unknown) =>
     ipcRenderer.invoke('config:save', patch) as Promise<AppConfig>,
   saveOverride: (update: OverrideUpdate) =>

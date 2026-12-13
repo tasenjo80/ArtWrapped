@@ -26,6 +26,7 @@ export interface ArtwrappedApi {
   chooseFolder(): Promise<string | null>;
   addRoot(): Promise<AppConfig | null>;
   scan(request?: ScanRequest): Promise<LibraryIndex>;
+  cancelScan(): Promise<boolean>;
   saveConfig(patch: unknown): Promise<AppConfig>;
   saveOverride(update: OverrideUpdate): Promise<LibraryIndex>;
   saveOverrides(updates: OverrideUpdate[]): Promise<LibraryIndex>;

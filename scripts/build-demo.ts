@@ -1,6 +1,7 @@
 import { promises as fs } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import sharp from 'sharp';
 import { parseConfig } from '@artwrapped/config';
 import { summarizeLibrary } from '@artwrapped/core';
 import { scanLibrary } from '@artwrapped/scanner';
@@ -25,9 +26,12 @@ async function main(): Promise<void> {
     for (const artwork of index.artworks) {
       if (copied.has(artwork.contentHash)) continue;
       copied.add(artwork.contentHash);
-      const source = path.join(thumbsDir, `${artwork.contentHash}.webp`);
       const target = path.join(artDir, `${artwork.contentHash}.webp`);
-      await fs.copyFile(source, target);
+      await sharp(artwork.path, { failOn: 'none' })
+        .rotate()
+        .resize(2000, 2000, { fit: 'inside', withoutEnlargement: true })
+        .webp({ quality: 86, effort: 4 })
+        .toFile(target);
     }
 
     const artworks = index.artworks.map((artwork) => ({

@@ -92,6 +92,7 @@ These are known and should be addressed before a public release:
 ```
 apps/app/
   src/main/index.ts      Electron lifecycle, IPC, protocol, config/store persistence
+  src/main/scan-worker.ts utility-process scanner
   src/preload/index.ts   contextBridge API
   src/renderer/          React library + player host
   src/shared/ipc.ts      shared API types

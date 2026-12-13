@@ -266,9 +266,11 @@ v0.1 and v0.2 ship with **no network features**. That is compatible with the loc
 - Store tests, legacy migration smoke and packaged DB smoke pass.
 - Incremental multi-root scanner complete: stat fast path, content-hash verification, soft-delete/restore, per-root policy, Add folder.
 - 2k incremental benchmark: 212 ms warm, 5.9 s for 100 changed files. Cold scan still thumbnail-bound.
-- Next: utility-process scanner, 480 px thumbs and on-demand previews (Phase 3).
+- Utility-process scanner, cancel action, 480 px thumbs and on-demand previews complete.
+- Final benchmarks: 2k cold 17 s / warm 168 ms; 5k cold 41.5 s / warm 477 ms; thumbs 14.7 MB / 36.7 MB.
+- Next: paginated renderer queries and the start of the settings surface (Phase 4).
 
-**Next:** Phase 3 — scan isolation and derivatives, then query-driven renderer. Settings follow as v0.3.1.
+**Next:** Phase 4 — paginated renderer data layer, then v0.3.1 settings.
 
 ---
 

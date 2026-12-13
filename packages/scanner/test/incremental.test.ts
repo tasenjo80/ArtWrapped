@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import sharp from 'sharp';
 import { parseConfig } from '@artwrapped/config';
 import { openLibraryStore, type LibraryStore } from '@artwrapped/store';
-import { scanLibraryIncremental } from '../src';
+import { ScanCancelledError, scanLibraryIncremental } from '../src';
 
 const tempDirs: string[] = [];
 let store: LibraryStore | null = null;
@@ -168,5 +168,22 @@ describe('incremental scanner', () => {
     expect(second.summary.unchanged).toBe(0);
     expect(second.summary.updated).toBe(2);
     expect(second.index.artworks.every((artwork) => artwork.date === null)).toBe(true);
+  });
+
+  it('stops before scanning when the signal is aborted', async () => {
+    const { rootA, thumbsDir, store: db } = await makeRoots();
+    await writeImage(rootA, '2026-03-01-a.jpg', { r: 60, g: 60, b: 60 });
+    const controller = new AbortController();
+    controller.abort();
+
+    await expect(
+      scanLibraryIncremental({
+        roots: [rootA],
+        config: configFor(rootA),
+        thumbsDir,
+        store: db,
+        signal: controller.signal,
+      }),
+    ).rejects.toBeInstanceOf(ScanCancelledError);
   });
 });

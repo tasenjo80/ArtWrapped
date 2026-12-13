@@ -68,7 +68,13 @@ function minutesLabel(totalSeconds: number): string {
   return `${minutes} min`;
 }
 
-function ScanOverlay({ progress }: { progress: ScanProgress | null }): ReactNode {
+function ScanOverlay({
+  progress,
+  onCancel,
+}: {
+  progress: ScanProgress | null;
+  onCancel: () => void;
+}): ReactNode {
   const percent =
     progress && progress.total > 0 ? Math.round((progress.done / progress.total) * 100) : 0;
   return (
@@ -85,6 +91,9 @@ function ScanOverlay({ progress }: { progress: ScanProgress | null }): ReactNode
           <span>{percent}%</span>
         </div>
         {progress?.currentFile && <div className="scan-file">{progress.currentFile}</div>}
+        <button type="button" className="ghost-button scan-cancel" onClick={onCancel}>
+          Cancel scan
+        </button>
       </div>
     </div>
   );
@@ -328,7 +337,11 @@ export default function App(): ReactNode {
       setBootstrap(fresh);
       setProgress(null);
     } catch (scanError) {
-      setError(errorText(scanError));
+      if (scanError instanceof Error && /cancel/i.test(scanError.message)) {
+        setNotice('Scan cancelled. The library was left unchanged.');
+      } else {
+        setError(errorText(scanError));
+      }
     } finally {
       setScanning(false);
       setProgress(null);
@@ -695,7 +708,12 @@ export default function App(): ReactNode {
         />
       )}
 
-      {scanning && <ScanOverlay progress={progress} />}
+      {scanning && (
+        <ScanOverlay
+          progress={progress}
+          onCancel={() => void window.artwrapped.cancelScan()}
+        />
+      )}
     </div>
   );
 }

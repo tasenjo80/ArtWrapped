@@ -52,12 +52,22 @@ Reports:
 
 | Scenario | v0.2 full scan | v0.3 incremental |
 |---|---:|---:|
-| Cold | 102 s | 1.8 min |
-| Warm, no changes | 4.6 s | **212 ms** |
-| 100 changed files | 8.9 s | **5.9 s** |
-| Thumbnails | 639.6 MB | 639.3 MB |
+| Cold | 102 s | **17 s** |
+| Warm, no changes | 4.6 s | **168 ms** |
+| 100 changed files | 8.9 s | **948 ms** |
+| Thumbnails | 639.6 MB | **14.7 MB** |
 
-The 5,000-file incremental run: cold **4.7 min**, warm **690 ms**, 250 changed **16.6 s**, peak RSS **291 MB**. The warm and changed-file targets are met; cold scan is still dominated by the 1600 px thumbnail pipeline. The 480 px thumb/preview split is the next performance change.
+The 5,000-file run:
+
+| Scenario | Result |
+|---|---:|
+| Cold | **41.5 s** |
+| Warm, no changes | **477 ms** |
+| 250 changed files | **2.6 s** |
+| Thumbnails | **36.7 MB** |
+| Peak RSS | 240 MB cold / 301 MB changed |
+
+All performance targets are met. The 480 px thumb + on-demand preview split is responsible for the cold-scan and disk improvements.
 
 Reports: [v0.3-incremental-2000.md](./v0.3-incremental-2000.md), [v0.3-incremental-5000.md](./v0.3-incremental-5000.md).
 

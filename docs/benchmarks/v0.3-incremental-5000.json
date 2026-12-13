@@ -1,6 +1,6 @@
 {
   "engine": "incremental",
-  "generatedAt": "2026-12-13T12:22:28.279Z",
+  "generatedAt": "2026-12-13T15:35:15.142Z",
   "machine": {
     "platform": "win32",
     "release": "10.0.26300",
@@ -14,61 +14,61 @@
   },
   "count": 5000,
   "source": {
-    "bytes": 431923070,
-    "durationMs": 155849.2763
+    "bytes": 431757217,
+    "durationMs": 109918.2036
   },
   "changedFiles": 250,
   "thumbs": {
     "files": 5250,
-    "bytes": 1690886518
+    "bytes": 38467654
   },
   "scenarios": [
     {
       "label": "Cold",
-      "durationMs": 279848.4312,
+      "durationMs": 41500.586800000005,
       "indexed": 5000,
       "excluded": 0,
       "duplicate": 0,
       "undated": 0,
       "captures": 0,
-      "peakRssBytes": 305033216,
-      "maxRssBytes": 308432896,
-      "heapUsedBytes": 79167104,
-      "loopP50Ms": 30.130175,
-      "loopP99Ms": 35.028991,
-      "loopMaxMs": 63.078399,
+      "peakRssBytes": 251265024,
+      "maxRssBytes": 337694720,
+      "heapUsedBytes": 80906928,
+      "loopP50Ms": 21.282815,
+      "loopP99Ms": 30.867455,
+      "loopMaxMs": 34.275327,
       "indexBytes": 5480352
     },
     {
       "label": "Warm incremental",
-      "durationMs": 689.6564000000362,
+      "durationMs": 477.21280000000843,
       "indexed": 5000,
       "excluded": 0,
       "duplicate": 0,
       "undated": 0,
       "captures": 0,
-      "peakRssBytes": 261091328,
-      "maxRssBytes": 308432896,
-      "heapUsedBytes": 76156528,
-      "loopP50Ms": 20.037631,
-      "loopP99Ms": 59.834367,
-      "loopMaxMs": 59.834367,
+      "peakRssBytes": 257495040,
+      "maxRssBytes": 337694720,
+      "heapUsedBytes": 93962800,
+      "loopP50Ms": 20.004863,
+      "loopP99Ms": 47.808511,
+      "loopMaxMs": 47.808511,
       "indexBytes": 5480352
     },
     {
       "label": "Changed 250 files",
-      "durationMs": 16617.33600000001,
+      "durationMs": 2553.8067000000156,
       "indexed": 5000,
       "excluded": 0,
       "duplicate": 0,
       "undated": 0,
       "captures": 0,
-      "peakRssBytes": 328806400,
-      "maxRssBytes": 329068544,
-      "heapUsedBytes": 82082424,
-      "loopP50Ms": 29.753343,
-      "loopP99Ms": 35.192831,
-      "loopMaxMs": 41.320447,
+      "peakRssBytes": 315613184,
+      "maxRssBytes": 337694720,
+      "heapUsedBytes": 85938264,
+      "loopP50Ms": 20.774911,
+      "loopP99Ms": 31.162367,
+      "loopMaxMs": 33.685503,
       "indexBytes": 5480352
     }
   ]

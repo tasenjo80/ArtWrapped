@@ -2,6 +2,7 @@ import { promises as fs } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import sharp from 'sharp';
 import { parseConfig } from '@artwrapped/config';
 import type { LibraryIndex } from '@artwrapped/core';
 import { scanLibrary, isScreenLikeScreenshot } from '../src';
@@ -49,7 +50,12 @@ describe('scanner on the demo library', () => {
   }, 180_000);
 
   afterAll(async () => {
-    await fs.rm(thumbsDir, { recursive: true, force: true });
+    await fs.rm(thumbsDir, {
+      recursive: true,
+      force: true,
+      maxRetries: 5,
+      retryDelay: 100,
+    });
   });
 
   it('indexes every eligible fixture and skips tiny files', async () => {
@@ -129,12 +135,14 @@ describe('scanner on the demo library', () => {
     expect(original?.excluded).toBe(false);
   });
 
-  it('writes thumbnails to the cache', async () => {
+  it('writes 480px thumbnails to the cache', async () => {
     const sample = index.artworks[0];
     expect(sample).toBeDefined();
     if (!sample) return;
-    const thumb = path.join(thumbsDir, `${sample.contentHash}.webp`);
+    const thumb = path.join(thumbsDir, `${sample.contentHash}-thumb.webp`);
     const stat = await fs.stat(thumb);
     expect(stat.size).toBeGreaterThan(0);
+    const meta = await sharp(await fs.readFile(thumb)).metadata();
+    expect(Math.max(meta.width ?? 0, meta.height ?? 0)).toBeLessThanOrEqual(480);
   });
 });

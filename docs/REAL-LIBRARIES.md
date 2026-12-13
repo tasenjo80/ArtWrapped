@@ -387,7 +387,7 @@ Implications:
 | 2,000 | 1.8 min | **212 ms** | 100 files / **5.9 s** |
 | 5,000 | 4.7 min | **690 ms** | 250 files / **16.6 s** |
 
-Warm and changed-file targets are met. Cold scanning is now clearly a derivative-generation problem; Phase 3’s 480 px thumbs and on-demand previews are the next lever.
+Warm and changed-file targets are met. Cold scanning was derivative-bound; Phase 3's 480 px thumbs and on-demand previews brought 2k cold to **17 s** and 5k to **41.5 s**, so every performance target now passes.
 
 The benchmark gate decides whether the utility process alone is enough or a pool is needed.
 
@@ -545,13 +545,16 @@ Estimates are focused working days, not calendar promises.
 
 **Gate met:** warm and changed-file targets pass; overrides survive; a failed/offline root keeps its existing rows instead of marking them missing.
 
-### Phase 3 — Scan isolation and derivatives (3 days)
+### Phase 3 — Scan isolation and derivatives (complete · 2026-12-14)
 
-- Utility-process entry, parent/child protocol, progress throttle, cancel/kill.
-- 480 px thumbs and on-demand 2000 px previews; LRU budget; migration of old thumbs; orphan cleanup.
-- Verify packaged worker path and process termination.
+- Utility-process entries and a parent/child scan protocol with throttled progress, cancel/kill and packaged verification.
+- 480 px library thumbs, on-demand 2000 px previews, legacy 1600 px thumb migration into the preview slot, preview cache budget and orphan cleanup.
+- Scan progress overlay now has a Cancel scan action; cancellation leaves the previous library intact.
+- 2k cold scan **17 s**, warm **168 ms**, 100 changed **948 ms**, thumbs **14.7 MB**.
+- 5k cold scan **41.5 s**, warm **477 ms**, 250 changed **2.6 s**, thumbs **36.7 MB**.
+- Packaged app forces the utility process (no inline fallback) and passes scan → review → play smoke.
 
-**Gate:** UI stays responsive during a 2k scan; cancel returns to the library; packaged smoke scans and plays.
+**Gate met:** UI stays responsive during a 2k scan; cancel works; packaged smoke scans and plays; all performance targets pass.
 
 ### Phase 4 — Renderer data layer (3–4 days)
 

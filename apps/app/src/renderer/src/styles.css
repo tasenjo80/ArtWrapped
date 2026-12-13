@@ -707,6 +707,10 @@ select {
   white-space: nowrap;
 }
 
+.scan-cancel {
+  margin-top: 18px;
+}
+
 @media (max-width: 1100px) {
   .show-controls {
     grid-template-columns: repeat(2, minmax(0, 1fr));

@@ -1,7 +1,8 @@
-import { app, BrowserWindow, dialog, ipcMain, net, protocol, shell } from 'electron';
+import { app, BrowserWindow, dialog, ipcMain, net, protocol, shell, utilityProcess } from 'electron';
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+import sharp from 'sharp';
 import {
   defaultConfig,
   mergeConfig,
@@ -9,7 +10,7 @@ import {
   serializeConfig,
   type AppConfig,
 } from '@artwrapped/config';
-import type { LibraryIndex } from '@artwrapped/core';
+import type { Artwork, LibraryIndex } from '@artwrapped/core';
 import {
   applyArtworkOverride,
   isValidDayString,
@@ -26,6 +27,7 @@ import type {
 import {
   scanLibrary,
   scanLibraryIncremental,
+  ScanCancelledError,
 } from '@artwrapped/scanner';
 import { openLibraryStore, type LibraryStore } from '@artwrapped/store';
 
@@ -49,6 +51,7 @@ let dataDir = '';
 let thumbsDir = '';
 let scanning = false;
 let libraryStore: LibraryStore | null = null;
+let activeScan: { cancel: () => void } | null = null;
 
 function configPath(): string {
   return path.join(dataDir, 'config.json');
@@ -275,18 +278,7 @@ async function loadDemoRoot(): Promise<void> {
   );
   await persistConfig();
   if (rawLibraryIndex?.rootPath === resolved) return;
-  let nextRaw: LibraryIndex;
-  if (libraryStore) {
-    const result = await scanLibraryIncremental({
-      roots: [resolved],
-      config,
-      thumbsDir,
-      store: libraryStore,
-    });
-    nextRaw = result.index;
-  } else {
-    nextRaw = await scanLibrary({ rootPath: resolved, config, thumbsDir });
-  }
+  const nextRaw = await runLibraryScan([resolved]);
   rawLibraryIndex = nextRaw;
   libraryIndex = applyOverrides(nextRaw);
   await persistIndex(nextRaw);
@@ -302,6 +294,82 @@ function isInside(root: string, candidate: string): boolean {
   return relative !== '' && !relative.startsWith('..') && !path.isAbsolute(relative);
 }
 
+const previewJobs = new Map<string, Promise<string>>();
+const PREVIEW_CACHE_BYTES = 2 * 1024 * 1024 * 1024;
+let lastPreviewTrim = 0;
+
+async function trimPreviewCache(): Promise<void> {
+  const now = Date.now();
+  if (now - lastPreviewTrim < 10 * 60_000) return;
+  lastPreviewTrim = now;
+
+  try {
+    const entries = await fs.readdir(thumbsDir);
+    const previews: Array<{ file: string; size: number; mtimeMs: number }> = [];
+    let total = 0;
+    for (const file of entries) {
+      if (!file.endsWith('-preview.webp')) continue;
+      const stat = await fs.stat(path.join(thumbsDir, file));
+      previews.push({ file, size: stat.size, mtimeMs: stat.mtimeMs });
+      total += stat.size;
+    }
+    if (total <= PREVIEW_CACHE_BYTES) return;
+    previews.sort((a, b) => a.mtimeMs - b.mtimeMs);
+    for (const entry of previews) {
+      if (total <= PREVIEW_CACHE_BYTES) break;
+      await fs.rm(path.join(thumbsDir, entry.file), { force: true });
+      total -= entry.size;
+    }
+  } catch (error) {
+    console.warn('[thumbs] preview cache trim failed:', error);
+  }
+}
+
+async function cleanupOrphanThumbs(activeHashes: Set<string>): Promise<void> {
+  try {
+    const entries = await fs.readdir(thumbsDir);
+    for (const file of entries) {
+      const match = /^([a-f0-9]{40})(?:-(?:thumb|preview))?\.webp$/.exec(file);
+      if (!match) continue;
+      const hash = match[1];
+      if (hash && !activeHashes.has(hash)) {
+        await fs.rm(path.join(thumbsDir, file), { force: true });
+      }
+    }
+  } catch (error) {
+    console.warn('[thumbs] orphan cleanup failed:', error);
+  }
+}
+
+async function ensurePreview(artwork: Artwork): Promise<string> {
+  const target = path.join(thumbsDir, `${artwork.contentHash}-preview.webp`);
+  try {
+    await fs.access(target);
+    return target;
+  } catch {
+    // Generate below.
+  }
+
+  const existing = previewJobs.get(artwork.contentHash);
+  if (existing) return existing;
+
+  const job = sharp(artwork.path, { failOn: 'none' })
+    .rotate()
+    .resize(2000, 2000, { fit: 'inside', withoutEnlargement: true })
+    .webp({ quality: 86, effort: 3 })
+    .toFile(target)
+    .then(() => {
+      void trimPreviewCache();
+      return target;
+    })
+    .finally(() => {
+      previewJobs.delete(artwork.contentHash);
+    });
+
+  previewJobs.set(artwork.contentHash, job);
+  return job;
+}
+
 function registerProtocol(): void {
   protocol.handle('artwrapped', async (request) => {
     const url = new URL(request.url);
@@ -311,11 +379,23 @@ function registerProtocol(): void {
 
     let filePath: string;
     if (url.host === 'thumb') {
-      filePath = path.join(thumbsDir, `${artwork.contentHash}.webp`);
+      const thumb = path.join(thumbsDir, `${artwork.contentHash}-thumb.webp`);
+      const legacy = path.join(thumbsDir, `${artwork.contentHash}.webp`);
+      try {
+        await fs.access(thumb);
+        filePath = thumb;
+      } catch {
+        filePath = legacy;
+      }
     } else if (url.host === 'art') {
-      filePath = artwork.path;
-      if (!isInside(artwork.rootPath, filePath)) {
+      if (!isInside(artwork.rootPath, artwork.path)) {
         return new Response('Forbidden', { status: 403 });
+      }
+      try {
+        filePath = await ensurePreview(artwork);
+      } catch (error) {
+        console.warn('[thumbs] preview generation failed:', error);
+        filePath = artwork.path;
       }
     } else {
       return new Response('Not found', { status: 404 });
@@ -323,6 +403,10 @@ function registerProtocol(): void {
 
     try {
       await fs.access(filePath);
+      if (url.host === 'art' && filePath.endsWith('-preview.webp')) {
+        const now = new Date();
+        void fs.utimes(filePath, now, now).catch(() => undefined);
+      }
       return net.fetch(pathToFileURL(filePath).toString());
     } catch {
       return new Response('Not found', { status: 404 });
@@ -332,6 +416,118 @@ function registerProtocol(): void {
 
 function sendProgress(sender: Electron.WebContents, progress: ScanProgress): void {
   sender.send('scan:progress', progress);
+}
+
+function runUtilityScan(
+  roots: string[],
+  onProgress?: (progress: ScanProgress) => void,
+): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const workerPath = path.join(__dirname, 'scan-worker.js');
+    let settled = false;
+    let cancelTimer: NodeJS.Timeout | null = null;
+
+    let worker: Electron.UtilityProcess;
+    try {
+      worker = utilityProcess.fork(workerPath, [], {
+        serviceName: 'ArtWrapped Scanner',
+        env: process.env,
+      });
+    } catch (error) {
+      reject(error);
+      return;
+    }
+
+    const finish = (error?: Error): void => {
+      if (settled) return;
+      settled = true;
+      if (cancelTimer) clearTimeout(cancelTimer);
+      activeScan = null;
+      if (error) reject(error);
+      else resolve();
+    };
+
+    activeScan = {
+      cancel: () => {
+        worker.postMessage({ type: 'cancel' });
+        cancelTimer = setTimeout(() => {
+          if (!settled) {
+            worker.kill();
+            finish(new ScanCancelledError());
+          }
+        }, 2000);
+      },
+    };
+
+    worker.on('message', (message) => {
+      const data = message as {
+        type?: string;
+        progress?: ScanProgress;
+        message?: string;
+      };
+      if (data.type === 'progress' && data.progress) {
+        onProgress?.(data.progress);
+      } else if (data.type === 'done') {
+        finish();
+      } else if (data.type === 'cancelled') {
+        finish(new ScanCancelledError());
+      } else if (data.type === 'error') {
+        finish(new Error(data.message ?? 'Scan worker failed.'));
+      }
+    });
+
+    worker.on('exit', (code) => {
+      if (!settled) {
+        finish(
+          code === 0
+            ? undefined
+            : new Error(`Scan worker exited with code ${code ?? 'unknown'}.`),
+        );
+      }
+    });
+
+    worker.postMessage({
+      type: 'start',
+      roots,
+      config,
+      thumbsDir,
+      dbPath: storePath(),
+    });
+  });
+}
+
+async function runLibraryScan(
+  roots: string[],
+  onProgress?: (progress: ScanProgress) => void,
+): Promise<LibraryIndex> {
+  if (!libraryStore) {
+    return scanLibrary({
+      rootPath: roots[0] as string,
+      config,
+      thumbsDir,
+      onProgress,
+    });
+  }
+
+  try {
+    await runUtilityScan(roots, onProgress);
+    const stored = libraryStore.loadLibraryIndex();
+    if (!stored) throw new Error('The scan completed without a library index.');
+    return stored;
+  } catch (error) {
+    if (error instanceof ScanCancelledError) throw error;
+    if (app.isPackaged) throw error;
+    console.warn('[scan] utility process failed; falling back to inline scan:', error);
+  }
+
+  const result = await scanLibraryIncremental({
+    roots,
+    config,
+    thumbsDir,
+    store: libraryStore,
+    onProgress,
+  });
+  return result.index;
 }
 
 function registerIpc(): void {
@@ -382,6 +578,11 @@ function registerIpc(): void {
     return config;
   });
 
+  ipcMain.handle('library:cancel-scan', (): boolean => {
+    activeScan?.cancel();
+    return Boolean(activeScan);
+  });
+
   ipcMain.handle('library:scan', async (event, request: ScanRequest = {}) => {
     if (scanning) throw new Error('A scan is already running.');
 
@@ -404,27 +605,15 @@ function registerIpc(): void {
 
     scanning = true;
     try {
-      let nextRaw: LibraryIndex;
-      if (libraryStore) {
-        const result = await scanLibraryIncremental({
-          roots,
-          config,
-          thumbsDir,
-          store: libraryStore,
-          onProgress: (progress) => sendProgress(event.sender, progress),
-        });
-        nextRaw = result.index;
-      } else {
-        nextRaw = await scanLibrary({
-          rootPath: roots[0] as string,
-          config,
-          thumbsDir,
-          onProgress: (progress) => sendProgress(event.sender, progress),
-        });
-      }
+      const nextRaw = await runLibraryScan(roots, (progress) =>
+        sendProgress(event.sender, progress),
+      );
       rawLibraryIndex = nextRaw;
       libraryIndex = applyOverrides(nextRaw);
       await persistIndex(nextRaw);
+      void cleanupOrphanThumbs(
+        new Set(nextRaw.artworks.map((artwork) => artwork.contentHash)),
+      );
       return libraryIndex;
     } finally {
       scanning = false;
@@ -511,6 +700,7 @@ if (!gotLock) {
     app.setName('ArtWrapped');
     await loadState();
     await loadDemoRoot();
+    void trimPreviewCache();
     registerProtocol();
     registerIpc();
     createWindow();
@@ -525,6 +715,7 @@ if (!gotLock) {
   });
 
   app.on('will-quit', () => {
+    activeScan?.cancel();
     libraryStore?.close();
     libraryStore = null;
   });

@@ -30,6 +30,13 @@ import {
 
 const INCREMENTAL_CONCURRENCY = 6;
 
+export class ScanCancelledError extends Error {
+  constructor() {
+    super('Scan cancelled.');
+    this.name = 'ScanCancelledError';
+  }
+}
+
 interface Fingerprint {
   extract: string;
   select: string;
@@ -51,6 +58,7 @@ export interface IncrementalScanOptions {
   thumbsDir: string;
   store: LibraryStore;
   onProgress?: (progress: ScanProgress) => void;
+  signal?: AbortSignal;
 }
 
 export interface IncrementalScanResult {
@@ -323,6 +331,7 @@ async function scanRoot(
   thumbsDir: string,
   store: LibraryStore,
   onProgress?: (progress: ScanProgress) => void,
+  signal?: AbortSignal,
 ): Promise<{ records: ScanRecord[]; summary: IncrementalSummary }> {
   await fs.access(rootPath);
   const fingerprint = fingerprintFor(config, rootPath);
@@ -354,6 +363,7 @@ async function scanRoot(
 
   async function worker(): Promise<void> {
     while (true) {
+      if (signal?.aborted) throw new ScanCancelledError();
       const position = cursor;
       cursor += 1;
       if (position >= files.length) return;
@@ -441,8 +451,16 @@ export async function scanLibraryIncremental(
   };
 
   for (const rootPath of roots) {
+    if (options.signal?.aborted) throw new ScanCancelledError();
     try {
-      const result = await scanRoot(rootPath, config, thumbsDir, store, onProgress);
+      const result = await scanRoot(
+        rootPath,
+        config,
+        thumbsDir,
+        store,
+        onProgress,
+        options.signal,
+      );
       allRecords.push(...result.records);
       summary.added += result.summary.added;
       summary.updated += result.summary.updated;
@@ -452,6 +470,7 @@ export async function scanLibraryIncremental(
       summary.restored += result.summary.restored;
       summary.errors.push(...result.summary.errors);
     } catch (error) {
+      if (error instanceof ScanCancelledError) throw error;
       const message = error instanceof Error ? error.message : String(error);
       summary.errors.push(`${rootPath}: ${message}`);
       const existing = Array.from(store.getRootFiles(rootPath).values()).filter(

@@ -113,23 +113,66 @@ async function differenceHash(source: Buffer): Promise<string | null> {
   }
 }
 
+const THUMBNAIL_LONG_EDGE = 480;
+const thumbnailJobs = new Map<string, Promise<void>>();
+
 async function ensureThumbnail(
   source: Buffer,
   thumbsDir: string,
   contentHash: string,
 ): Promise<void> {
-  const target = path.join(thumbsDir, `${contentHash}.webp`);
+  const existingJob = thumbnailJobs.get(contentHash);
+  if (existingJob) return existingJob;
+
+  const job = (async () => {
+    const target = path.join(thumbsDir, `${contentHash}-thumb.webp`);
+    try {
+      await fs.access(target);
+      return;
+    } catch {
+      // Generate below.
+    }
+
+    const legacy = path.join(thumbsDir, `${contentHash}.webp`);
+    const preview = path.join(thumbsDir, `${contentHash}-preview.webp`);
+    let input: Buffer | string = source;
+    let hasLegacy = false;
+    try {
+      await fs.access(legacy);
+      input = legacy;
+      hasLegacy = true;
+    } catch {
+      // No legacy image; use the source.
+    }
+
+    await sharp(input, { failOn: 'none' })
+      .rotate()
+      .resize(THUMBNAIL_LONG_EDGE, THUMBNAIL_LONG_EDGE, {
+        fit: 'inside',
+        withoutEnlargement: true,
+      })
+      .webp({ quality: 80, effort: 4 })
+      .toFile(target);
+
+    if (hasLegacy) {
+      let previewExists = false;
+      try {
+        await fs.access(preview);
+        previewExists = true;
+      } catch {
+        // Move the old 1600 px image into the preview slot.
+      }
+      if (previewExists) await fs.rm(legacy, { force: true });
+      else await fs.rename(legacy, preview);
+    }
+  })();
+
+  thumbnailJobs.set(contentHash, job);
   try {
-    await fs.access(target);
-    return;
-  } catch {
-    // Generate below.
+    await job;
+  } finally {
+    thumbnailJobs.delete(contentHash);
   }
-  await sharp(source, { failOn: 'none' })
-    .rotate()
-    .resize(1600, 1600, { fit: 'inside', withoutEnlargement: true })
-    .webp({ quality: 82, effort: 4 })
-    .toFile(target);
 }
 
 function pushCandidate(
@@ -616,6 +659,7 @@ export async function scanLibrary(options: ScanOptions): Promise<LibraryIndex> {
 
 export {
   scanLibraryIncremental,
+  ScanCancelledError,
   type IncrementalScanOptions,
   type IncrementalScanResult,
   type IncrementalSummary,

@@ -1,5 +1,6 @@
-import { mkdtemp, rm, stat } from 'node:fs/promises';
+import { mkdtemp, readdir, readFile, rm, stat } from 'node:fs/promises';
 import { DatabaseSync } from 'node:sqlite';
+import sharp from 'sharp';
 import os from 'node:os';
 import path from 'node:path';
 import { _electron as electron } from 'playwright';
@@ -39,6 +40,20 @@ try {
   console.log(`PACKAGED LIBRARY SCHEMA: ${JSON.stringify(schema)} ${JSON.stringify(stored)}`);
   if (Number(stored?.count ?? 0) <= 0) {
     throw new Error('Packaged app created an empty library database.');
+  }
+  const thumbs = await readdir(path.join(dataDir, 'thumbs'));
+  const thumb = thumbs.find((file) => file.endsWith('-thumb.webp'));
+  if (!thumb) {
+    throw new Error('Packaged app did not generate a 480px thumbnail.');
+  }
+  const thumbMeta = await sharp(
+    await readFile(path.join(dataDir, 'thumbs', thumb)),
+  ).metadata();
+  console.log(
+    `PACKAGED THUMB: ${thumbMeta.width}x${thumbMeta.height} ${thumb}`,
+  );
+  if (Math.max(thumbMeta.width ?? 0, thumbMeta.height ?? 0) > 480) {
+    throw new Error('Packaged thumbnail exceeds the 480px long edge.');
   }
   await page.getByRole('button', { name: /Play the show/i }).click();
   await page.waitForSelector('.aw-player', { timeout: 10_000 });
