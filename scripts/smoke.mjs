@@ -1,4 +1,4 @@
-import { mkdtemp, mkdir, rm } from 'node:fs/promises';
+import { mkdtemp, mkdir, rm, stat } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { _electron as electron } from 'playwright';
@@ -37,6 +37,8 @@ try {
 
   await page.waitForSelector('.library-title', { timeout: 60_000 });
   await page.waitForTimeout(1200);
+  const db = await stat(path.join(dataDir, 'library.sqlite'));
+  console.log(`LIBRARY DB: ${db.size} bytes`);
   await page.screenshot({ path: path.join(outputDir, '01-library.png'), fullPage: true });
 
   const cardDebug = await page.locator('.artwork-card').first().evaluate((card) => {

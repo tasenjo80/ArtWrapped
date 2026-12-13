@@ -1,8 +1,8 @@
 # Next Steps Roadmap
 
-Status: v0.2.0 shipped · v0.3 planning · 2026-12-12
+Status: v0.2.0 shipped · v0.3.0 in progress · 2026-12-13
 
-The prototype vertical slice is running and the static demo site is live. v0.2.0, date review and Windows packaging are complete. v0.3 is planned in [REAL-LIBRARIES.md](./REAL-LIBRARIES.md). See [PROTOTYPE.md](./PROTOTYPE.md).
+The prototype vertical slice is running and the static demo site is live. v0.2.0, date review and Windows packaging are complete. v0.3 store/migration is complete; the incremental scanner is next. Plan: [REAL-LIBRARIES.md](./REAL-LIBRARIES.md). See [PROTOTYPE.md](./PROTOTYPE.md).
 
 This roadmap is about turning that slice into something people can try, trust, download, and customise.
 
@@ -262,9 +262,11 @@ v0.1 and v0.2 ship with **no network features**. That is compatible with the loc
 - v0.3 research and plan: [REAL-LIBRARIES.md](./REAL-LIBRARIES.md).
 - Benchmark harness and v0.2 baseline recorded for 100 / 500 / 2k / 5k files.
 - 2k baseline: 102 s cold, 4.6 s warm thumbs, 640 MB of thumbnails.
-- Next: SQLite store, legacy migration and incremental multi-root scanner.
+- SQLite store (`node:sqlite`), schema v1, legacy index import/archive and override mirror complete.
+- Store tests, legacy migration smoke and packaged DB smoke pass.
+- Next: incremental multi-root scanner (Phase 2).
 
-**Next:** Phase 1 — store and migration, then the incremental scanner. Settings follow as v0.3.1.
+**Next:** Phase 2 — incremental scanner, then query-driven renderer. Settings follow as v0.3.1.
 
 ---
 

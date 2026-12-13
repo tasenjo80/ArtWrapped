@@ -24,6 +24,7 @@ import type {
   ScanRequest,
 } from '../shared/ipc';
 import { scanLibrary } from '@artwrapped/scanner';
+import { openLibraryStore, type LibraryStore } from '@artwrapped/store';
 
 protocol.registerSchemesAsPrivileged([
   {
@@ -44,6 +45,7 @@ let overrides: Record<string, ArtworkOverride> = {};
 let dataDir = '';
 let thumbsDir = '';
 let scanning = false;
+let libraryStore: LibraryStore | null = null;
 
 function configPath(): string {
   return path.join(dataDir, 'config.json');
@@ -55,6 +57,10 @@ function indexPath(): string {
 
 function overridesPath(): string {
   return path.join(dataDir, 'overrides.json');
+}
+
+function storePath(): string {
+  return path.join(dataDir, 'library.sqlite');
 }
 
 function normalizeRoot(value: string): string {
@@ -131,6 +137,11 @@ async function saveOverrideEntries(updates: OverrideUpdate[]): Promise<LibraryIn
     else delete overrides[key];
   }
   await persistOverrides();
+  try {
+    libraryStore?.syncOverrides(overrides);
+  } catch (error) {
+    console.warn('[store] could not mirror overrides:', error);
+  }
   libraryIndex = applyOverrides(rawLibraryIndex);
   return libraryIndex;
 }
@@ -141,12 +152,48 @@ async function writeAtomic(filePath: string, data: string): Promise<void> {
   await fs.rename(temporary, filePath);
 }
 
+async function archiveLegacyIndex(): Promise<void> {
+  try {
+    await fs.copyFile(indexPath(), path.join(dataDir, 'index.v0.2.json'));
+    await fs.rm(indexPath(), { force: true });
+  } catch (error) {
+    console.warn('[store] could not archive legacy index:', error);
+  }
+}
+
+async function archiveBrokenStore(): Promise<void> {
+  const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+  for (const suffix of ['', '-wal', '-shm']) {
+    const source = `${storePath()}${suffix}`;
+    const target = path.join(dataDir, `library.corrupt-${stamp}.sqlite${suffix}`);
+    try {
+      await fs.rename(source, target);
+    } catch {
+      // The file may not exist, or the failed connection may still hold it.
+    }
+  }
+}
+
 async function loadState(): Promise<void> {
   dataDir = process.env.ARTWRAPPED_DATA_DIR
     ? path.resolve(process.env.ARTWRAPPED_DATA_DIR)
     : app.getPath('userData');
   thumbsDir = path.join(dataDir, 'thumbs');
   await fs.mkdir(thumbsDir, { recursive: true });
+
+  try {
+    libraryStore = openLibraryStore(storePath());
+  } catch (error) {
+    console.error('[store] could not open library database:', error);
+    await archiveBrokenStore();
+    try {
+      libraryStore = openLibraryStore(storePath());
+      console.warn('[store] recreated the library database after a failed open');
+    } catch (retryError) {
+      console.error('[store] could not recreate library database:', retryError);
+      libraryStore = null;
+    }
+  }
 
   try {
     const raw = await fs.readFile(configPath(), 'utf8');
@@ -166,11 +213,37 @@ async function loadState(): Promise<void> {
   }
 
   try {
+    libraryStore?.syncOverrides(overrides);
+  } catch (error) {
+    console.warn('[store] could not mirror overrides:', error);
+  }
+
+  try {
+    const stored = libraryStore?.loadLibraryIndex() ?? null;
+    if (stored) {
+      rawLibraryIndex = stored;
+      libraryIndex = applyOverrides(stored);
+      try {
+        await fs.access(indexPath());
+        await archiveLegacyIndex();
+      } catch {
+        // No legacy JSON left to archive.
+      }
+      return;
+    }
+
     const raw = await fs.readFile(indexPath(), 'utf8');
     const parsed = JSON.parse(raw) as LibraryIndex;
     if (parsed && typeof parsed.rootPath === 'string' && Array.isArray(parsed.artworks)) {
-      rawLibraryIndex = parsed;
-      libraryIndex = applyOverrides(parsed);
+      if (libraryStore) {
+        const imported = libraryStore.importLibraryIndex(parsed);
+        rawLibraryIndex = imported;
+        libraryIndex = applyOverrides(imported);
+        await archiveLegacyIndex();
+      } else {
+        rawLibraryIndex = parsed;
+        libraryIndex = applyOverrides(parsed);
+      }
     }
   } catch {
     rawLibraryIndex = null;
@@ -194,9 +267,15 @@ async function loadDemoRoot(): Promise<void> {
   await persistConfig();
   if (rawLibraryIndex?.rootPath === resolved) return;
   const raw = await scanLibrary({ rootPath: resolved, config, thumbsDir });
-  rawLibraryIndex = raw;
-  libraryIndex = applyOverrides(raw);
-  await persistIndex(raw);
+  let nextRaw = raw;
+  try {
+    nextRaw = libraryStore?.replaceLibraryIndex(raw) ?? raw;
+  } catch (error) {
+    console.warn('[store] could not cache library index:', error);
+  }
+  rawLibraryIndex = nextRaw;
+  libraryIndex = applyOverrides(nextRaw);
+  await persistIndex(nextRaw);
 }
 
 async function persistIndex(index: LibraryIndex | null): Promise<void> {
@@ -284,9 +363,15 @@ function registerIpc(): void {
         thumbsDir,
         onProgress: (progress) => sendProgress(event.sender, progress),
       });
-      rawLibraryIndex = raw;
-      libraryIndex = applyOverrides(raw);
-      await persistIndex(raw);
+      let nextRaw = raw;
+      try {
+        nextRaw = libraryStore?.replaceLibraryIndex(raw) ?? raw;
+      } catch (error) {
+        console.warn('[store] could not cache library index:', error);
+      }
+      rawLibraryIndex = nextRaw;
+      libraryIndex = applyOverrides(nextRaw);
+      await persistIndex(nextRaw);
       return libraryIndex;
     } finally {
       scanning = false;
@@ -384,5 +469,10 @@ if (!gotLock) {
 
   app.on('window-all-closed', () => {
     if (process.platform !== 'darwin') app.quit();
+  });
+
+  app.on('will-quit', () => {
+    libraryStore?.close();
+    libraryStore = null;
   });
 }

@@ -8,19 +8,26 @@ const configSrc = resolve(root, 'packages/config/src/index.ts');
 const playerSrc = resolve(root, 'packages/player/src/index.ts');
 const playerStyles = resolve(root, 'packages/player/src/styles.css');
 const scannerSrc = resolve(root, 'packages/scanner/src/index.ts');
+const storeSrc = resolve(root, 'packages/store/src/index.ts');
 
 export default defineConfig({
   main: {
     plugins: [
       externalizeDepsPlugin({
-        exclude: ['@artwrapped/core', '@artwrapped/config', '@artwrapped/scanner'],
+        exclude: ['@artwrapped/core', '@artwrapped/config', '@artwrapped/scanner', '@artwrapped/store'],
       }),
     ],
+    build: {
+      rollupOptions: {
+        external: ['node:sqlite'],
+      },
+    },
     resolve: {
       alias: {
         '@artwrapped/core': coreSrc,
         '@artwrapped/config': configSrc,
         '@artwrapped/scanner': scannerSrc,
+        '@artwrapped/store': storeSrc,
       },
     },
   },

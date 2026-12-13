@@ -514,14 +514,16 @@ Estimates are focused working days, not calendar promises.
 
 **Gate met:** the baseline is recorded, not guessed. Phase 1 can start with real numbers.
 
-### Phase 1 — Store and migration (3 days)
+### Phase 1 — Store and migration (complete · 2026-12-13)
 
-- `packages/store`: schema v1, migrations, prepared statements, typed rows.
-- Legacy `index.json` import; `overrides.json` mirror; backup/corruption handling.
-- Store tests on a temp DB: create, upsert, query, missing, migration, corrupt.
-- Main process opens the store before creating the window; packaged smoke covers `node:sqlite`.
+- `packages/store`: schema v1, migrations, prepared statements, typed rows, stable artwork/root keys.
+- Legacy `index.json` import; archive to `index.v0.2.json`; `overrides.json` mirrored into `user_state`; corrupt/newer-schema DB handling.
+- Six store tests on temp DBs: import/remap, reopen, replace without dropping overrides, empty DB, newer schema, corrupt file.
+- Main process opens the store before the window and imports legacy data. The renderer still reads the in-memory index, so the UI is unchanged in this phase.
+- Legacy migration smoke (`npm run smoke:legacy`) launches the app twice: import → archive → DB reload, and verifies the override mirror.
+- Packaged smoke opens the DB, checks `user_version=1` and a non-zero artwork count.
 
-**Gate:** v0.2 index imports without data loss; packaged app opens the DB and can be deleted/rebuilt safely.
+**Gate met:** a v0.2 index imports without data loss, the DB reloads after a restart, and the packaged app proves `node:sqlite` works. The store is currently a bridge; Phase 2 moves the scanner and queries onto it.
 
 ### Phase 2 — Incremental scanner and multi-root (4 days)
 

@@ -1,4 +1,5 @@
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp, rm, stat } from 'node:fs/promises';
+import { DatabaseSync } from 'node:sqlite';
 import os from 'node:os';
 import path from 'node:path';
 import { _electron as electron } from 'playwright';
@@ -27,6 +28,18 @@ try {
   await page.waitForSelector('.library-title', { timeout: 60_000 });
   const title = await page.locator('.library-title').innerText();
   console.log(`PACKAGED LIBRARY: ${title}`);
+  const db = await stat(path.join(dataDir, 'library.sqlite'));
+  console.log(`PACKAGED LIBRARY DB: ${db.size} bytes`);
+  const database = new DatabaseSync(path.join(dataDir, 'library.sqlite'));
+  const schema = database.prepare('PRAGMA user_version').get();
+  const stored = database
+    .prepare('SELECT COUNT(*) AS count FROM artworks')
+    .get();
+  database.close();
+  console.log(`PACKAGED LIBRARY SCHEMA: ${JSON.stringify(schema)} ${JSON.stringify(stored)}`);
+  if (Number(stored?.count ?? 0) <= 0) {
+    throw new Error('Packaged app created an empty library database.');
+  }
   await page.getByRole('button', { name: /Play the show/i }).click();
   await page.waitForSelector('.aw-player', { timeout: 10_000 });
   await page.waitForTimeout(1200);

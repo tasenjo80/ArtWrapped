@@ -30,6 +30,7 @@ npm run build      # Electron app
 npm run package    # Windows installer + portable EXE
 npm run build:site # static demo site
 npm run smoke      # builds + launches Electron + plays through the demo
+npm run smoke:legacy # imports a v0.2 index into SQLite, relaunches and verifies the DB
 npm run site:smoke # builds the site, previews it, tests demo interactions
 npm run benchmark:library -- --counts 500,2000  # synthetic scan benchmark
 ```
@@ -88,7 +89,7 @@ The library:
 
 ## Stack
 
-Electron + React + Vite + TypeScript · npm workspaces · `exifr` · `sharp` · Zod config · Vitest · Playwright (Electron + site smoke) · GitHub Pages.
+Electron + React + Vite + TypeScript · npm workspaces · `exifr` · `sharp` · SQLite via `node:sqlite` · Zod config · Vitest · Playwright (Electron + site smoke) · GitHub Pages.
 
 ## Principles
 

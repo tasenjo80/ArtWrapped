@@ -77,7 +77,7 @@ These are known and should be addressed before a public release:
 
 | Shortcut | Why | Next step |
 |---|---|---|
-| **JSON index cache** instead of SQLite | No native-module rebuild friction while proving the scanner/player | Move behind a store interface and swap in `better-sqlite3` |
+| **SQLite store + JSON fallback** | Store exists; scanner and renderer still use the in-memory index | Move scanner/renderer to incremental store queries |
 | **Full rescan every time** | Simplicity; thumbnails are reused by hash | Incremental rescan keyed on path + size + mtime |
 | **npm workspaces** instead of pnpm | Environment has no pnpm/corepack | Switch if desired; layout is unchanged |
 | **No telemetry/update clients** | Not needed to validate the show; telemetry defaults to off in the prototype | Implement the opt-out clients and privacy page later; the config gating exists |
@@ -91,7 +91,7 @@ These are known and should be addressed before a public release:
 
 ```
 apps/app/
-  src/main/index.ts      Electron lifecycle, IPC, protocol, config/index persistence
+  src/main/index.ts      Electron lifecycle, IPC, protocol, config/store persistence
   src/preload/index.ts   contextBridge API
   src/renderer/          React library + player host
   src/shared/ipc.ts      shared API types
@@ -100,6 +100,7 @@ apps/site/
   src/demo.ts            static demo bundle loader/types
   public/demo/           generated demo assets (gitignored)
 packages/scanner/        filesystem scan, EXIF, dates, thumbnails, dedupe + tests
+packages/store/          SQLite schema, migrations, legacy index import + tests
 packages/core/           pure dates, capture, stats, story engine + tests
 packages/config/         Zod schema, defaults, themes, merge
 packages/player/         shared React player + CSS

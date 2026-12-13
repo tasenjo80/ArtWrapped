@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Add the v0.3 real-libraries plan and a synthetic library benchmark harness.
+- Add the SQLite library store (`node:sqlite`) with schema migrations, legacy `index.json` import, override mirroring and a legacy migration smoke test.
 
 ## 0.2.0 — 2026-12-12
 
