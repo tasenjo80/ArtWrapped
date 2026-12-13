@@ -23,7 +23,10 @@ import type {
   ScanProgress,
   ScanRequest,
 } from '../shared/ipc';
-import { scanLibrary } from '@artwrapped/scanner';
+import {
+  scanLibrary,
+  scanLibraryIncremental,
+} from '@artwrapped/scanner';
 import { openLibraryStore, type LibraryStore } from '@artwrapped/store';
 
 protocol.registerSchemesAsPrivileged([
@@ -94,16 +97,22 @@ function sanitizeOverride(input: unknown): ArtworkOverride | null {
 }
 
 function applyOverrides(raw: LibraryIndex): LibraryIndex {
-  const root = normalizeRoot(raw.rootPath);
+  const rootPaths = raw.rootPaths ?? [raw.rootPath];
   const warnings = [...(raw.warnings ?? [])];
-  const present = new Set(raw.artworks.map((artwork) => artwork.relativePath));
-  const missing = Object.keys(overrides)
-    .filter(
-      (key) =>
-        key.startsWith(`${root}|`) &&
-        !present.has(key.slice(root.length + 1)),
-    )
-    .length;
+  const present = new Set(
+    raw.artworks.map(
+      (artwork) => `${normalizeRoot(artwork.rootPath)}|${artwork.relativePath}`,
+    ),
+  );
+  const missing = Object.keys(overrides).filter((key) => {
+    const separator = key.indexOf('|');
+    if (separator <= 0) return false;
+    const overrideRoot = key.slice(0, separator);
+    if (!rootPaths.some((root) => normalizeRoot(root) === overrideRoot)) {
+      return false;
+    }
+    return !present.has(key);
+  }).length;
   if (missing > 0) {
     warnings.push(
       `${missing} saved date override${missing === 1 ? '' : 's'} refer to files no longer in this library.`,
@@ -266,12 +275,17 @@ async function loadDemoRoot(): Promise<void> {
   );
   await persistConfig();
   if (rawLibraryIndex?.rootPath === resolved) return;
-  const raw = await scanLibrary({ rootPath: resolved, config, thumbsDir });
-  let nextRaw = raw;
-  try {
-    nextRaw = libraryStore?.replaceLibraryIndex(raw) ?? raw;
-  } catch (error) {
-    console.warn('[store] could not cache library index:', error);
+  let nextRaw: LibraryIndex;
+  if (libraryStore) {
+    const result = await scanLibraryIncremental({
+      roots: [resolved],
+      config,
+      thumbsDir,
+      store: libraryStore,
+    });
+    nextRaw = result.index;
+  } else {
+    nextRaw = await scanLibrary({ rootPath: resolved, config, thumbsDir });
   }
   rawLibraryIndex = nextRaw;
   libraryIndex = applyOverrides(nextRaw);
@@ -339,35 +353,74 @@ function registerIpc(): void {
     return result.filePaths[0] ?? null;
   });
 
+  ipcMain.handle('library:add-root', async (): Promise<AppConfig | null> => {
+    const result = await dialog.showOpenDialog({
+      title: 'Add a folder of artwork',
+      defaultPath: config.library.roots[0]?.path,
+      properties: ['openDirectory'],
+    });
+    if (result.canceled || result.filePaths.length === 0) return null;
+    const folder = result.filePaths[0];
+    if (!folder) return null;
+    const folderKey = path.resolve(folder).replace(/\\/g, '/');
+    const exists = config.library.roots.some((root) => {
+      const rootKey = path.resolve(root.path).replace(/\\/g, '/');
+      return process.platform === 'win32'
+        ? rootKey.toLowerCase() === folderKey.toLowerCase()
+        : rootKey === folderKey;
+    });
+    if (!exists) {
+      config = parseConfig(
+        mergeConfig(config, {
+          library: {
+            roots: [...config.library.roots, { path: folder }],
+          },
+        }),
+      );
+      await persistConfig();
+    }
+    return config;
+  });
+
   ipcMain.handle('library:scan', async (event, request: ScanRequest = {}) => {
     if (scanning) throw new Error('A scan is already running.');
-    const rootPath = request.rootPath ?? config.library.roots[0]?.path;
-    if (!rootPath) throw new Error('Choose a folder first.');
+
+    if (request.rootPath) {
+      config = parseConfig(
+        mergeConfig(config, {
+          library: {
+            roots: [{ path: request.rootPath }],
+          },
+        }),
+      );
+      await persistConfig();
+    }
+
+    const roots = config.library.roots.map((root) => root.path);
+    if (roots.length === 0) throw new Error('Choose a folder first.');
+    if (!libraryStore && roots.length > 1) {
+      roots.splice(1);
+    }
 
     scanning = true;
     try {
-      if (request.rootPath) {
-        config = parseConfig(
-          mergeConfig(config, {
-            library: {
-              roots: [{ path: request.rootPath }],
-            },
-          }),
-        );
-        await persistConfig();
-      }
-
-      const raw = await scanLibrary({
-        rootPath,
-        config,
-        thumbsDir,
-        onProgress: (progress) => sendProgress(event.sender, progress),
-      });
-      let nextRaw = raw;
-      try {
-        nextRaw = libraryStore?.replaceLibraryIndex(raw) ?? raw;
-      } catch (error) {
-        console.warn('[store] could not cache library index:', error);
+      let nextRaw: LibraryIndex;
+      if (libraryStore) {
+        const result = await scanLibraryIncremental({
+          roots,
+          config,
+          thumbsDir,
+          store: libraryStore,
+          onProgress: (progress) => sendProgress(event.sender, progress),
+        });
+        nextRaw = result.index;
+      } else {
+        nextRaw = await scanLibrary({
+          rootPath: roots[0] as string,
+          config,
+          thumbsDir,
+          onProgress: (progress) => sendProgress(event.sender, progress),
+        });
       }
       rawLibraryIndex = nextRaw;
       libraryIndex = applyOverrides(nextRaw);

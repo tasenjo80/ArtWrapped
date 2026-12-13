@@ -77,11 +77,11 @@ These are known and should be addressed before a public release:
 
 | Shortcut | Why | Next step |
 |---|---|---|
-| **SQLite store + JSON fallback** | Store exists; scanner and renderer still use the in-memory index | Move scanner/renderer to incremental store queries |
-| **Full rescan every time** | Simplicity; thumbnails are reused by hash | Incremental rescan keyed on path + size + mtime |
+| **SQLite store + JSON fallback** | Store exists; renderer still uses the in-memory index | Move renderer to paginated store queries |
+| **Full library sent to the renderer** | Simpler while the library is small | Paginate in Phase 4 |
+| **Scan isolation** | Scanner still runs in the main process | Move to a utility process in Phase 3 |
 | **npm workspaces** instead of pnpm | Environment has no pnpm/corepack | Switch if desired; layout is unchanged |
 | **No telemetry/update clients** | Not needed to validate the show; telemetry defaults to off in the prototype | Implement the opt-out clients and privacy page later; the config gating exists |
-| **One library root** in the UI | Multiple roots are in the config schema but the UI uses the first | Add root management UI |
 | **Screenshots only configurable via JSON** | Keep the first UI small | Expose in settings |
 | **`scenes.intro/chapter/outro`, `playback.loop` just wired up** | Testing foundation | Add UI toggles and tests |
 | **Audio, custom CSS, recipes, extra themes** | Not core to the first look | Build after the v0.2 beta |

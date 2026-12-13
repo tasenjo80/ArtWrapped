@@ -4,6 +4,8 @@
 
 - Add the v0.3 real-libraries plan and a synthetic library benchmark harness.
 - Add the SQLite library store (`node:sqlite`) with schema migrations, legacy `index.json` import, override mirroring and a legacy migration smoke test.
+- Add incremental multi-root scanning with a stat fast path, content-hash verification, soft-deleted files, scan runs and per-root photo policy.
+- Add an incremental benchmark mode; 2k warm rescan is 212 ms and 100 changed files take 5.9 s.
 
 ## 0.2.0 — 2026-12-12
 

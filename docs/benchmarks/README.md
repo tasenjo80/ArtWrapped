@@ -11,6 +11,8 @@ Options:
 - `--counts 100,500,2000` — one or more library sizes.
 - `--out-dir docs/benchmarks` — where reports are written.
 - `--changed-percent 5` — share of files rewritten before the final scan (default 5%).
+- `--engine baseline` — full v0.2 scanner (default).
+- `--engine incremental` — store-backed incremental scanner.
 - `--keep` — keep the generated images and thumbnails in the temp folder for inspection.
 
 The harness uses Node/tsx, not the packaged Electron runtime. It records that difference in every report. The packaged app uses Electron 45.7.0 / Node 24.23.0; this machine’s system Node is 26.7.0.
@@ -43,6 +45,21 @@ Reports:
 - [500 files](./v0.2-baseline-500.md)
 - [2,000 files](./v0.2-baseline-2000.md)
 - [5,000 files](./v0.2-baseline-5000.md)
+
+## v0.3 incremental results
+
+`npm run benchmark:library -- --counts 2000 --engine incremental` uses the SQLite store and the incremental scanner. The 2,000-file run on the same machine:
+
+| Scenario | v0.2 full scan | v0.3 incremental |
+|---|---:|---:|
+| Cold | 102 s | 1.8 min |
+| Warm, no changes | 4.6 s | **212 ms** |
+| 100 changed files | 8.9 s | **5.9 s** |
+| Thumbnails | 639.6 MB | 639.3 MB |
+
+The 5,000-file incremental run: cold **4.7 min**, warm **690 ms**, 250 changed **16.6 s**, peak RSS **291 MB**. The warm and changed-file targets are met; cold scan is still dominated by the 1600 px thumbnail pipeline. The 480 px thumb/preview split is the next performance change.
+
+Reports: [v0.3-incremental-2000.md](./v0.3-incremental-2000.md), [v0.3-incremental-5000.md](./v0.3-incremental-5000.md).
 
 ## What the baseline says
 

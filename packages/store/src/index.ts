@@ -113,11 +113,37 @@ export interface StoreCounts {
   userState: number;
 }
 
+export interface StoredFile {
+  artwork: Artwork;
+  mtimeMs: number;
+  metadataVersion: number;
+  datingFingerprint: string;
+  missing: boolean;
+}
+
+export type ScanRecord = StoredFile;
+
+export interface ScanRunSummary {
+  status: 'complete' | 'cancelled' | 'failed';
+  seen: number;
+  added: number;
+  updated: number;
+  unchanged: number;
+  missing: number;
+  errors?: string[];
+}
+
+export interface MissingResult {
+  missing: number;
+  restored: number;
+}
+
 export interface LibraryStore {
   readonly dbPath: string;
   close(): void;
   counts(): StoreCounts;
   isEmpty(): boolean;
+  rootPaths(): string[];
   importLibraryIndex(
     index: LibraryIndex,
     overrides?: Record<string, ArtworkOverride>,
@@ -125,6 +151,12 @@ export interface LibraryStore {
   replaceLibraryIndex(index: LibraryIndex): LibraryIndex;
   loadLibraryIndex(): LibraryIndex | null;
   syncOverrides(overrides: Record<string, ArtworkOverride>): void;
+  getRootFiles(rootPath: string): Map<string, StoredFile>;
+  upsertScanBatch(rootPath: string, records: ScanRecord[]): void;
+  reconcileMissing(rootPath: string, seen: Set<string>): MissingResult;
+  beginScanRun(rootPath: string): number;
+  finishScanRun(id: number, summary: ScanRunSummary): void;
+  setRootWarnings(rootPath: string, warnings: string[]): void;
 }
 
 interface RootRow {
@@ -155,12 +187,16 @@ interface ArtworkRow {
   candidates_json: string;
   birthtime: string | null;
   mtime: string | null;
+  mtime_ms: number;
   is_screenshot: number;
   is_capture: number;
   camera: string | null;
   excluded: number;
   exclusion_reason: string | null;
   duplicate_of: string | null;
+  missing: number;
+  metadata_version: number;
+  dating_fingerprint: string;
   root_path: string;
   scanned_at: string;
   warnings_json: string;
@@ -199,6 +235,49 @@ function parseCandidates(value: string): Artwork['candidates'] {
   } catch {
     return [];
   }
+}
+
+function artworkFromRow(row: ArtworkRow): Artwork {
+  return {
+    id: row.id,
+    rootPath: row.root_path,
+    path: row.abs_path,
+    relativePath: row.relative_path,
+    fileName: row.file_name,
+    ext: row.ext,
+    format: row.format,
+    bytes: row.bytes,
+    width: row.width,
+    height: row.height,
+    contentHash: row.content_hash,
+    perceptualHash: row.perceptual_hash,
+    date: row.date,
+    dateSource: row.date_source as Artwork['dateSource'],
+    dateConfidence: row.date_confidence,
+    datePrecision: row.date_precision as Artwork['datePrecision'],
+    dateKind: row.date_kind as Artwork['dateKind'],
+    candidates: parseCandidates(row.candidates_json),
+    birthtime: row.birthtime,
+    mtime: row.mtime,
+    isScreenshot: Boolean(row.is_screenshot),
+    isCapture: Boolean(row.is_capture),
+    camera: row.camera,
+    excluded: Boolean(row.excluded),
+    exclusionReason: row.exclusion_reason,
+    duplicateOf: row.duplicate_of,
+    hidden: false,
+    favorite: false,
+  };
+}
+
+function storedFileFromRow(row: ArtworkRow): StoredFile {
+  return {
+    artwork: artworkFromRow(row),
+    mtimeMs: row.mtime_ms,
+    metadataVersion: row.metadata_version,
+    datingFingerprint: row.dating_fingerprint,
+    missing: Boolean(row.missing),
+  };
 }
 
 function remapIndexIds(index: LibraryIndex): {
@@ -282,58 +361,263 @@ class SqliteLibraryStore implements LibraryStore {
   }
 
   loadLibraryIndex(): LibraryIndex | null {
-    const root = this.db
-      .prepare('SELECT * FROM roots ORDER BY id LIMIT 1')
-      .get() as RootRow | undefined;
-    if (!root) return null;
+    const roots = this.db
+      .prepare('SELECT * FROM roots ORDER BY id')
+      .all() as unknown as RootRow[];
+    const first = roots[0];
+    if (!first) return null;
 
     const rows = this.db
       .prepare(
         `SELECT a.*, r.path AS root_path, r.warnings_json AS warnings_json
          FROM artworks a
          JOIN roots r ON r.id = a.root_id
-         WHERE a.root_id = ?
-         ORDER BY a.relative_path`,
+         WHERE a.missing = 0
+         ORDER BY r.id, a.relative_path`,
+      )
+      .all() as unknown as ArtworkRow[];
+
+    const warnings: string[] = [];
+    for (const root of roots) {
+      for (const warning of parseWarnings(root.warnings_json)) {
+        if (!warnings.includes(warning)) warnings.push(warning);
+      }
+    }
+
+    const scannedAt =
+      roots
+        .map((root) => root.last_scan_at)
+        .filter((value): value is string => Boolean(value))
+        .sort()
+        .at(-1) ?? new Date().toISOString();
+
+    return {
+      rootPath: first.path,
+      rootPaths: roots.map((root) => root.path),
+      scannedAt,
+      artworks: rows.map(artworkFromRow),
+      warnings,
+    };
+  }
+
+  rootPaths(): string[] {
+    const rows = this.db
+      .prepare('SELECT path FROM roots ORDER BY id')
+      .all() as unknown as Array<{ path: string }>;
+    return rows.map((row) => row.path);
+  }
+
+  getRootFiles(rootPath: string): Map<string, StoredFile> {
+    const root = this.db
+      .prepare('SELECT * FROM roots WHERE key = ?')
+      .get(rootKeyForPath(rootPath)) as RootRow | undefined;
+    if (!root) return new Map();
+
+    const rows = this.db
+      .prepare(
+        `SELECT a.*, r.path AS root_path, r.warnings_json AS warnings_json
+         FROM artworks a
+         JOIN roots r ON r.id = a.root_id
+         WHERE a.root_id = ?`,
       )
       .all(root.id) as unknown as ArtworkRow[];
 
-    const artworks: Artwork[] = rows.map((row) => ({
-      id: row.id,
-      rootPath: row.root_path,
-      path: row.abs_path,
-      relativePath: row.relative_path,
-      fileName: row.file_name,
-      ext: row.ext,
-      format: row.format,
-      bytes: row.bytes,
-      width: row.width,
-      height: row.height,
-      contentHash: row.content_hash,
-      perceptualHash: row.perceptual_hash,
-      date: row.date,
-      dateSource: row.date_source as Artwork['dateSource'],
-      dateConfidence: row.date_confidence,
-      datePrecision: row.date_precision as Artwork['datePrecision'],
-      dateKind: row.date_kind as Artwork['dateKind'],
-      candidates: parseCandidates(row.candidates_json),
-      birthtime: row.birthtime,
-      mtime: row.mtime,
-      isScreenshot: Boolean(row.is_screenshot),
-      isCapture: Boolean(row.is_capture),
-      camera: row.camera,
-      excluded: Boolean(row.excluded),
-      exclusionReason: row.exclusion_reason,
-      duplicateOf: row.duplicate_of,
-      hidden: false,
-      favorite: false,
-    }));
+    return new Map(
+      rows.map((row) => [row.relative_path, storedFileFromRow(row)]),
+    );
+  }
 
-    return {
-      rootPath: root.path,
-      scannedAt: root.last_scan_at ?? new Date().toISOString(),
-      artworks,
-      warnings: parseWarnings(root.warnings_json),
-    };
+  upsertScanBatch(rootPath: string, records: ScanRecord[]): void {
+    const rootId = this.ensureRoot(rootPath);
+    const now = new Date().toISOString();
+    const upsert = this.db.prepare(
+      `INSERT INTO artworks (
+        id, root_id, relative_path, abs_path, file_name, ext, format, bytes,
+        width, height, content_hash, perceptual_hash, date, date_source,
+        date_confidence, date_precision, date_kind, candidates_json, birthtime,
+        mtime, mtime_ms, is_screenshot, is_capture, camera, excluded,
+        exclusion_reason, duplicate_of, missing, missing_at, metadata_version,
+        dating_fingerprint, scanned_at, updated_at
+      ) VALUES (
+        @id, @rootId, @relativePath, @absPath, @fileName, @ext, @format, @bytes,
+        @width, @height, @contentHash, @perceptualHash, @date, @dateSource,
+        @dateConfidence, @datePrecision, @dateKind, @candidatesJson, @birthtime,
+        @mtime, @mtimeMs, @isScreenshot, @isCapture, @camera, @excluded,
+        @exclusionReason, @duplicateOf, 0, NULL, @metadataVersion,
+        @datingFingerprint, @scannedAt, @updatedAt
+      )
+      ON CONFLICT(id) DO UPDATE SET
+        root_id = excluded.root_id,
+        relative_path = excluded.relative_path,
+        abs_path = excluded.abs_path,
+        file_name = excluded.file_name,
+        ext = excluded.ext,
+        format = excluded.format,
+        bytes = excluded.bytes,
+        width = excluded.width,
+        height = excluded.height,
+        content_hash = excluded.content_hash,
+        perceptual_hash = excluded.perceptual_hash,
+        date = excluded.date,
+        date_source = excluded.date_source,
+        date_confidence = excluded.date_confidence,
+        date_precision = excluded.date_precision,
+        date_kind = excluded.date_kind,
+        candidates_json = excluded.candidates_json,
+        birthtime = excluded.birthtime,
+        mtime = excluded.mtime,
+        mtime_ms = excluded.mtime_ms,
+        is_screenshot = excluded.is_screenshot,
+        is_capture = excluded.is_capture,
+        camera = excluded.camera,
+        excluded = excluded.excluded,
+        exclusion_reason = excluded.exclusion_reason,
+        duplicate_of = excluded.duplicate_of,
+        missing = 0,
+        missing_at = NULL,
+        metadata_version = excluded.metadata_version,
+        dating_fingerprint = excluded.dating_fingerprint,
+        scanned_at = excluded.scanned_at,
+        updated_at = excluded.updated_at`,
+    );
+
+    this.db.exec('BEGIN IMMEDIATE');
+    try {
+      for (const record of records) {
+        const artwork = record.artwork;
+        upsert.run({
+          id: artwork.id,
+          rootId,
+          relativePath: artwork.relativePath,
+          absPath: artwork.path,
+          fileName: artwork.fileName,
+          ext: artwork.ext,
+          format: artwork.format,
+          bytes: artwork.bytes,
+          width: artwork.width,
+          height: artwork.height,
+          contentHash: artwork.contentHash,
+          perceptualHash: artwork.perceptualHash,
+          date: artwork.date,
+          dateSource: artwork.dateSource,
+          dateConfidence: artwork.dateConfidence,
+          datePrecision: artwork.datePrecision,
+          dateKind: artwork.dateKind,
+          candidatesJson: JSON.stringify(artwork.candidates),
+          birthtime: artwork.birthtime,
+          mtime: artwork.mtime,
+          mtimeMs: record.mtimeMs,
+          isScreenshot: artwork.isScreenshot ? 1 : 0,
+          isCapture: artwork.isCapture ? 1 : 0,
+          camera: artwork.camera,
+          excluded: artwork.excluded ? 1 : 0,
+          exclusionReason: artwork.exclusionReason,
+          duplicateOf: artwork.duplicateOf,
+          metadataVersion: record.metadataVersion,
+          datingFingerprint: record.datingFingerprint,
+          scannedAt: now,
+          updatedAt: now,
+        });
+      }
+      this.db
+        .prepare('UPDATE roots SET last_scan_at = ?, missing = 0 WHERE id = ?')
+        .run(now, rootId);
+      this.db.exec('COMMIT');
+    } catch (error) {
+      this.db.exec('ROLLBACK');
+      throw error;
+    }
+  }
+
+  reconcileMissing(rootPath: string, seen: Set<string>): MissingResult {
+    const root = this.db
+      .prepare('SELECT * FROM roots WHERE key = ?')
+      .get(rootKeyForPath(rootPath)) as RootRow | undefined;
+    if (!root) return { missing: 0, restored: 0 };
+
+    const rows = this.db
+      .prepare('SELECT id, relative_path, missing FROM artworks WHERE root_id = ?')
+      .all(root.id) as unknown as Array<{
+      id: string;
+      relative_path: string;
+      missing: number;
+    }>;
+
+    const markMissing = this.db.prepare(
+      'UPDATE artworks SET missing = 1, missing_at = ? WHERE id = ?',
+    );
+    const markSeen = this.db.prepare(
+      'UPDATE artworks SET missing = 0, missing_at = NULL WHERE id = ?',
+    );
+    const now = new Date().toISOString();
+    let missing = 0;
+    let restored = 0;
+
+    this.db.exec('BEGIN IMMEDIATE');
+    try {
+      for (const row of rows) {
+        const isSeen = seen.has(row.relative_path);
+        if (isSeen && row.missing) {
+          markSeen.run(row.id);
+          restored += 1;
+        } else if (!isSeen && !row.missing) {
+          markMissing.run(now, row.id);
+          missing += 1;
+        }
+      }
+      this.db.exec('COMMIT');
+    } catch (error) {
+      this.db.exec('ROLLBACK');
+      throw error;
+    }
+
+    return { missing, restored };
+  }
+
+  beginScanRun(rootPath: string): number {
+    const rootId = this.ensureRoot(rootPath);
+    const result = this.db
+      .prepare(
+        `INSERT INTO scan_runs
+          (root_id, started_at, status, seen, added, updated, unchanged, missing)
+         VALUES (?, ?, 'running', 0, 0, 0, 0, 0)`,
+      )
+      .run(rootId, new Date().toISOString());
+    return Number(result.lastInsertRowid);
+  }
+
+  finishScanRun(id: number, summary: ScanRunSummary): void {
+    const finishedAt = new Date().toISOString();
+    this.db
+      .prepare(
+        `UPDATE scan_runs
+         SET finished_at = ?, status = ?, seen = ?, added = ?, updated = ?,
+             unchanged = ?, missing = ?, error_json = ?
+         WHERE id = ?`,
+      )
+      .run(
+        finishedAt,
+        summary.status,
+        summary.seen,
+        summary.added,
+        summary.updated,
+        summary.unchanged,
+        summary.missing,
+        summary.errors?.length ? JSON.stringify(summary.errors) : null,
+        id,
+      );
+    this.db
+      .prepare(
+        `UPDATE roots SET last_scan_at = ?
+         WHERE id = (SELECT root_id FROM scan_runs WHERE id = ?)`,
+      )
+      .run(finishedAt, id);
+  }
+
+  setRootWarnings(rootPath: string, warnings: string[]): void {
+    this.db
+      .prepare('UPDATE roots SET warnings_json = ? WHERE key = ?')
+      .run(JSON.stringify(warnings), rootKeyForPath(rootPath));
   }
 
   syncOverrides(overrides: Record<string, ArtworkOverride>): void {
@@ -395,6 +679,27 @@ class SqliteLibraryStore implements LibraryStore {
       this.db.exec('ROLLBACK');
       throw error;
     }
+  }
+
+  private ensureRoot(rootPath: string): number {
+    const key = rootKeyForPath(rootPath);
+    const existing = this.db
+      .prepare('SELECT id FROM roots WHERE key = ?')
+      .get(key) as { id: number } | undefined;
+    if (existing) {
+      this.db
+        .prepare('UPDATE roots SET path = ?, missing = 0 WHERE id = ?')
+        .run(rootPath, existing.id);
+      return Number(existing.id);
+    }
+
+    const result = this.db
+      .prepare(
+        `INSERT INTO roots (key, path, created_at, last_scan_at, missing, warnings_json)
+         VALUES (?, ?, ?, NULL, 0, '[]')`,
+      )
+      .run(key, rootPath, new Date().toISOString());
+    return Number(result.lastInsertRowid);
   }
 
   private writeIndex(index: LibraryIndex): LibraryIndex {

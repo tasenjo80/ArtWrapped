@@ -45,6 +45,14 @@ const SKIP_DIRS = new Set([
 const SCREENSHOT_PATTERN = /screenshot|screen shot|snip|screen capture/i;
 const SCAN_CONCURRENCY = 6;
 
+export const SCAN_METADATA_VERSION = 2;
+
+export interface DiscoveredFile {
+  filePath: string;
+  relativePath: string;
+  stat: Stats;
+}
+
 export function isScreenLikeScreenshot(width: number, height: number): boolean {
   const aspect = height > 0 ? width / height : 1;
   return (
@@ -76,6 +84,10 @@ function normalizeRelative(value: string): string {
 
 function sha1Buffer(buffer: Buffer): string {
   return createHash('sha1').update(buffer).digest('hex');
+}
+
+export function contentHashFor(buffer: Buffer): string {
+  return sha1Buffer(buffer);
 }
 
 async function differenceHash(source: Buffer): Promise<string | null> {
@@ -151,14 +163,19 @@ function exifCandidate(
   };
 }
 
-async function collectFiles(rootPath: string, config: AppConfig): Promise<string[]> {
+interface WalkedFile {
+  filePath: string;
+  relativePath: string;
+}
+
+async function walkFiles(rootPath: string, config: AppConfig): Promise<WalkedFile[]> {
   const excludeMatchers = config.library.exclude.map((pattern) =>
     picomatch(pattern, { dot: true }),
   );
   const includeMatchers = config.library.include.length
     ? config.library.include.map((pattern) => picomatch(pattern, { dot: true }))
     : null;
-  const files: string[] = [];
+  const files: WalkedFile[] = [];
 
   function includedByConfig(relative: string, ext: string): boolean {
     if (!includeMatchers) return SUPPORTED_EXTENSIONS.has(ext);
@@ -195,7 +212,7 @@ async function collectFiles(rootPath: string, config: AppConfig): Promise<string
       }
       const ext = path.extname(name).toLowerCase();
       if (!includedByConfig(relative, ext)) continue;
-      files.push(fullPath);
+      files.push({ filePath: fullPath, relativePath: relative });
     }
   }
 
@@ -203,7 +220,46 @@ async function collectFiles(rootPath: string, config: AppConfig): Promise<string
   return files;
 }
 
-async function buildArtwork(
+async function collectFiles(rootPath: string, config: AppConfig): Promise<string[]> {
+  return (await walkFiles(rootPath, config)).map((file) => file.filePath);
+}
+
+export async function discoverFiles(
+  rootPath: string,
+  config: AppConfig,
+  concurrency = 8,
+): Promise<DiscoveredFile[]> {
+  const walked = await walkFiles(rootPath, config);
+  const discovered: DiscoveredFile[] = [];
+  let cursor = 0;
+
+  async function worker(): Promise<void> {
+    while (true) {
+      const position = cursor;
+      cursor += 1;
+      if (position >= walked.length) return;
+      const file = walked[position];
+      if (!file) return;
+      try {
+        const stat = await fs.stat(file.filePath);
+        discovered.push({ ...file, stat });
+      } catch {
+        // A file may disappear between discovery and stat. Skip it.
+      }
+    }
+  }
+
+  await Promise.all(
+    Array.from(
+      { length: Math.min(concurrency, Math.max(1, walked.length)) },
+      () => worker(),
+    ),
+  );
+
+  return discovered;
+}
+
+export async function buildArtwork(
   rootPath: string,
   filePath: string,
   config: AppConfig,
@@ -400,7 +456,7 @@ async function buildArtwork(
   };
 }
 
-function bulkCopyWarnings(artworks: Artwork[]): string[] {
+export function bulkCopyWarnings(artworks: Artwork[]): string[] {
   const included = artworks.filter((artwork) => !artwork.excluded);
   if (included.length === 0) return [];
   const counts = new Map<string, number>();
@@ -419,7 +475,18 @@ function bulkCopyWarnings(artworks: Artwork[]): string[] {
     );
 }
 
-function applyDuplicates(artworks: Artwork[], config: AppConfig): void {
+export function applyDuplicates(artworks: Artwork[], config: AppConfig): void {
+  for (const artwork of artworks) {
+    if (
+      artwork.duplicateOf ||
+      artwork.exclusionReason?.startsWith('Duplicate of ')
+    ) {
+      artwork.duplicateOf = null;
+      artwork.excluded = false;
+      artwork.exclusionReason = null;
+    }
+  }
+
   if (config.library.duplicates === 'all') return;
   const groups = new Map<string, Artwork[]>();
   for (const artwork of artworks) {
@@ -546,3 +613,10 @@ export async function scanLibrary(options: ScanOptions): Promise<LibraryIndex> {
 
   return index;
 }
+
+export {
+  scanLibraryIncremental,
+  type IncrementalScanOptions,
+  type IncrementalScanResult,
+  type IncrementalSummary,
+} from './incremental';

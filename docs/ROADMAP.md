@@ -264,9 +264,11 @@ v0.1 and v0.2 ship with **no network features**. That is compatible with the loc
 - 2k baseline: 102 s cold, 4.6 s warm thumbs, 640 MB of thumbnails.
 - SQLite store (`node:sqlite`), schema v1, legacy index import/archive and override mirror complete.
 - Store tests, legacy migration smoke and packaged DB smoke pass.
-- Next: incremental multi-root scanner (Phase 2).
+- Incremental multi-root scanner complete: stat fast path, content-hash verification, soft-delete/restore, per-root policy, Add folder.
+- 2k incremental benchmark: 212 ms warm, 5.9 s for 100 changed files. Cold scan still thumbnail-bound.
+- Next: utility-process scanner, 480 px thumbs and on-demand previews (Phase 3).
 
-**Next:** Phase 2 — incremental scanner, then query-driven renderer. Settings follow as v0.3.1.
+**Next:** Phase 3 — scan isolation and derivatives, then query-driven renderer. Settings follow as v0.3.1.
 
 ---
 

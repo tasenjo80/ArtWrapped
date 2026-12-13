@@ -24,6 +24,7 @@ export interface OverrideUpdate {
 export interface ArtwrappedApi {
   bootstrap(): Promise<Bootstrap>;
   chooseFolder(): Promise<string | null>;
+  addRoot(): Promise<AppConfig | null>;
   scan(request?: ScanRequest): Promise<LibraryIndex>;
   saveConfig(patch: unknown): Promise<AppConfig>;
   saveOverride(update: OverrideUpdate): Promise<LibraryIndex>;

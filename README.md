@@ -33,6 +33,7 @@ npm run smoke      # builds + launches Electron + plays through the demo
 npm run smoke:legacy # imports a v0.2 index into SQLite, relaunches and verifies the DB
 npm run site:smoke # builds the site, previews it, tests demo interactions
 npm run benchmark:library -- --counts 500,2000  # synthetic scan benchmark
+npm run benchmark:library -- --counts 2000 --engine incremental  # store-backed scanner
 ```
 
 ## Screenshots

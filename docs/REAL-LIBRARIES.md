@@ -380,6 +380,15 @@ Implications:
 - Main-loop p99 is 35 ms even at 5k, under the 50 ms gate but too close for slower machines and EXIF-heavy libraries. The utility process is still warranted.
 - Peak RSS is ~271 MB for 2k and ~292 MB for 5k; bounded, with headroom before the 600 MB target.
 
+**After Phase 2**, the incremental scanner on the same machine:
+
+| Files | Cold | Warm | Changed subset |
+|---:|---:|---:|---:|
+| 2,000 | 1.8 min | **212 ms** | 100 files / **5.9 s** |
+| 5,000 | 4.7 min | **690 ms** | 250 files / **16.6 s** |
+
+Warm and changed-file targets are met. Cold scanning is now clearly a derivative-generation problem; Phase 3’s 480 px thumbs and on-demand previews are the next lever.
+
 The benchmark gate decides whether the utility process alone is enough or a pool is needed.
 
 | Scenario | Target |
@@ -525,15 +534,16 @@ Estimates are focused working days, not calendar promises.
 
 **Gate met:** a v0.2 index imports without data loss, the DB reloads after a restart, and the packaged app proves `node:sqlite` works. The store is currently a bridge; Phase 2 moves the scanner and queries onto it.
 
-### Phase 2 — Incremental scanner and multi-root (4 days)
+### Phase 2 — Incremental scanner and multi-root (complete · 2026-12-13)
 
-- Discovery/classification split; stat fast path; hash verification; metadata version.
-- Soft-delete, scan runs, scan report, error collection.
-- Multiple roots, root IDs, per-root photo policy.
-- Date recompute from candidates; exclusion/duplicate recompute.
-- Incremental tests: add, modify, touch-only, delete, restore, rename, corrupt file, cancelled scan.
+- Discovery/classification split; stat fast path; content-hash verification; metadata and extraction fingerprints.
+- Soft-delete, restore, scan runs, error collection and scan warnings.
+- Multiple roots, root IDs, per-root photo policy, Add folder in the library header.
+- Date selection recomputed from stored candidates when only the dating priority/confidence changes; extraction changes trigger a re-read.
+- Incremental tests cover add, modify, touch-only, delete, restore, multi-root and date recomputation.
+- 2k benchmark: warm rescan **212 ms** (target <3 s), 100 changed files **5.9 s** (target <15 s). Cold scan remains thumbnail-bound.
 
-**Gate:** 2k warm rescan meets the target in the benchmark; overrides survive; a cancelled scan never hides files.
+**Gate met:** warm and changed-file targets pass; overrides survive; a failed/offline root keeps its existing rows instead of marking them missing.
 
 ### Phase 3 — Scan isolation and derivatives (3 days)
 

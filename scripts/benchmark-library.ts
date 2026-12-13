@@ -5,7 +5,9 @@ import { parseArgs } from 'node:util';
 import { monitorEventLoopDelay } from 'node:perf_hooks';
 import sharp from 'sharp';
 import { parseConfig } from '@artwrapped/config';
-import { scanLibrary } from '@artwrapped/scanner';
+import type { LibraryIndex } from '@artwrapped/core';
+import { scanLibrary, scanLibraryIncremental } from '@artwrapped/scanner';
+import { openLibraryStore } from '@artwrapped/store';
 
 const WIDTH = 1200;
 const HEIGHT = 1500;
@@ -16,6 +18,7 @@ const { values } = parseArgs({
     counts: { type: 'string', default: '500' },
     'out-dir': { type: 'string', default: 'docs/benchmarks' },
     'changed-percent': { type: 'string', default: '5' },
+    engine: { type: 'string', default: 'baseline' },
     keep: { type: 'boolean', default: false },
   },
 });
@@ -35,6 +38,10 @@ const changedPercent = Number.isFinite(rawChangedPercent)
   : 5;
 const outDir = path.resolve(String(values['out-dir']));
 const keep = Boolean(values.keep);
+const engine = String(values.engine ?? 'baseline');
+if (engine !== 'baseline' && engine !== 'incremental') {
+  throw new Error(`Unknown engine "${engine}"; use baseline or incremental.`);
+}
 
 function pad(value: number, width = 2): string {
   return String(value).padStart(width, '0');
@@ -208,9 +215,7 @@ interface ScanTiming {
 
 async function timedScan(
   label: string,
-  root: string,
-  thumbsDir: string,
-  config: ReturnType<typeof parseConfig>,
+  run: () => Promise<LibraryIndex>,
 ): Promise<ScanTiming> {
   const histogram = monitorEventLoopDelay({ resolution: 20 });
   histogram.enable();
@@ -222,11 +227,7 @@ async function timedScan(
   sampler.unref();
 
   const started = performance.now();
-  const index = await scanLibrary({
-    rootPath: root,
-    config,
-    thumbsDir,
-  });
+  const index = await run();
   const durationMs = performance.now() - started;
 
   clearInterval(sampler);
@@ -306,6 +307,7 @@ async function touchSubset(
 
 function markdownReport(
   count: number,
+  engine: 'baseline' | 'incremental',
   report: {
     generatedAt: string;
     machine: {
@@ -335,7 +337,7 @@ function markdownReport(
     )
     .join('\n');
 
-  return `# v0.2 library baseline — ${count} files
+  return `# ${engine === 'incremental' ? 'v0.3 incremental' : 'v0.2'} library baseline — ${count} files
 
 Generated ${report.generatedAt} on ${report.machine.platform} ${report.machine.release}.
 
@@ -356,8 +358,12 @@ ${rows}
 
 ## Notes
 
-- The v0.2 scanner has no incremental path. “Warm thumbs” is a full re-read with thumbnails already cached, not an incremental rescan.
-- “Changed subset” rewrites ${report.changedFiles} files before a full rescan; v0.2 still rereads the whole library.
+- ${
+    engine === 'incremental'
+      ? 'The incremental scanner uses the SQLite store, stat fast path and content-hash verification.'
+      : 'The v0.2 scanner has no incremental path. “Warm thumbs” is a full re-read with thumbnails already cached, not an incremental rescan.'
+  }
+- “Changed subset” rewrites ${report.changedFiles} files before the ${engine === 'incremental' ? 'incremental' : 'full'} rescan.
 - Source images are synthetic and unique to avoid content-hash deduplication. They have no EXIF; date resolution falls through to folder/filename/file times.
 - Times are wall-clock on the benchmark machine, not a CI guarantee.
 `;
@@ -368,6 +374,13 @@ async function runCount(count: number): Promise<void> {
   const thumbsDir = await fs.mkdtemp(
     path.join(os.tmpdir(), 'artwrapped-bench-thumbs-'),
   );
+  const storeDir = await fs.mkdtemp(
+    path.join(os.tmpdir(), 'artwrapped-bench-store-'),
+  );
+  const store =
+    engine === 'incremental'
+      ? openLibraryStore(path.join(storeDir, 'library.sqlite'))
+      : null;
 
   try {
     const noise = makeNoiseBuffer(WIDTH, HEIGHT);
@@ -380,20 +393,31 @@ async function runCount(count: number): Promise<void> {
       photos: { sketchbook: 'capture-date' },
     });
 
-    console.log('Cold scan (empty thumbnail cache)…');
-    const cold = await timedScan('Cold', root, thumbsDir, config);
+    const runScan = async (): Promise<LibraryIndex> => {
+      if (store) {
+        const result = await scanLibraryIncremental({
+          roots: [root],
+          config,
+          thumbsDir,
+          store,
+        });
+        return result.index;
+      }
+      return scanLibrary({ rootPath: root, config, thumbsDir });
+    };
 
-    console.log('Warm scan (thumbnail cache present)…');
-    const warm = await timedScan('Warm thumbs', root, thumbsDir, config);
+    console.log(`Cold scan (${engine})…`);
+    const cold = await timedScan('Cold', runScan);
+
+    console.log(`Warm scan (${engine})…`);
+    const warm = await timedScan(
+      engine === 'incremental' ? 'Warm incremental' : 'Warm thumbs',
+      runScan,
+    );
 
     const changedFiles = await touchSubset(root, count, noise);
     console.log(`Changed ${changedFiles} files, rescanning…`);
-    const changed = await timedScan(
-      `Changed ${changedFiles} files`,
-      root,
-      thumbsDir,
-      config,
-    );
+    const changed = await timedScan(`Changed ${changedFiles} files`, runScan);
 
     const thumbs = await thumbStats(thumbsDir);
     const appVersion = JSON.parse(
@@ -401,6 +425,7 @@ async function runCount(count: number): Promise<void> {
     ).version as string;
     const cpus = os.cpus();
     const report = {
+      engine,
       generatedAt: new Date().toISOString(),
       machine: {
         platform: process.platform,
@@ -421,20 +446,25 @@ async function runCount(count: number): Promise<void> {
     };
 
     await fs.mkdir(outDir, { recursive: true });
-    const base = path.join(outDir, `v0.2-baseline-${count}`);
+    const base = path.join(
+      outDir,
+      `${engine === 'incremental' ? 'v0.3-incremental' : 'v0.2-baseline'}-${count}`,
+    );
     await fs.writeFile(`${base}.json`, `${JSON.stringify(report, null, 2)}\n`);
-    await fs.writeFile(`${base}.md`, markdownReport(count, report));
+    await fs.writeFile(`${base}.md`, markdownReport(count, engine, report));
 
-    console.log(`\n${markdownReport(count, report)}`);
+    console.log(`\n${markdownReport(count, engine, report)}`);
     console.log(`Wrote ${base}.json and ${base}.md`);
 
     if (keep) {
       console.log(`Kept benchmark files:\n  ${root}\n  ${thumbsDir}`);
     }
   } finally {
+    store?.close();
     if (!keep) {
       await fs.rm(root, { recursive: true, force: true });
       await fs.rm(thumbsDir, { recursive: true, force: true });
+      await fs.rm(storeDir, { recursive: true, force: true });
     }
   }
 }

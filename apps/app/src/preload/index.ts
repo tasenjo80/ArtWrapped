@@ -12,6 +12,7 @@ import type { LibraryIndex } from '@artwrapped/core';
 const api: ArtwrappedApi = {
   bootstrap: () => ipcRenderer.invoke('app:bootstrap') as Promise<Bootstrap>,
   chooseFolder: () => ipcRenderer.invoke('library:choose') as Promise<string | null>,
+  addRoot: () => ipcRenderer.invoke('library:add-root') as Promise<AppConfig | null>,
   scan: (request?: ScanRequest) =>
     ipcRenderer.invoke('library:scan', request ?? {}) as Promise<LibraryIndex>,
   saveConfig: (patch: unknown) =>

@@ -321,8 +321,7 @@ export default function App(): ReactNode {
     setNotice(null);
     setProgress({ phase: 'discovering', done: 0, total: 0, message: 'Starting…' });
     try {
-      const target = rootPath ?? library?.rootPath;
-      const index = await window.artwrapped.scan(target ? { rootPath: target } : {});
+      const index = await window.artwrapped.scan(rootPath ? { rootPath } : {});
       const fresh = await window.artwrapped.bootstrap();
       setLibrary(index);
       setConfig(fresh.config);
@@ -333,6 +332,19 @@ export default function App(): ReactNode {
     } finally {
       setScanning(false);
       setProgress(null);
+    }
+  }
+
+  async function addFolder(): Promise<void> {
+    setError(null);
+    try {
+      const next = await window.artwrapped.addRoot();
+      if (next) {
+        setConfig(next);
+        await runScan();
+      }
+    } catch (addError) {
+      setError(errorText(addError));
     }
   }
 
@@ -428,13 +440,26 @@ export default function App(): ReactNode {
                   {plural(summary.included, 'piece')} across{' '}
                   {plural(summary.years.length, 'year')}
                 </h1>
-                <div className="library-path" title={library.rootPath}>
-                  {library.rootPath}
+                <div
+                  className="library-path"
+                  title={(library.rootPaths ?? [library.rootPath]).join('\n')}
+                >
+                  {(library.rootPaths?.length ?? 0) > 1
+                    ? `${library.rootPaths?.length} folders`
+                    : library.rootPath}
                 </div>
               </div>
               <div className="library-actions">
                 <button type="button" className="ghost-button" onClick={() => void chooseFolder()}>
                   Change folder
+                </button>
+                <button
+                  type="button"
+                  className="ghost-button"
+                  onClick={() => void addFolder()}
+                  disabled={scanning}
+                >
+                  Add folder
                 </button>
                 <button
                   type="button"

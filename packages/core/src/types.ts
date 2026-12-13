@@ -66,6 +66,7 @@ export interface ArtworkOverride {
 
 export interface LibraryIndex {
   rootPath: string;
+  rootPaths?: string[];
   scannedAt: string;
   artworks: Artwork[];
   warnings?: string[];
