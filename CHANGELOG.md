@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Add the v0.3 real-libraries plan and a synthetic library benchmark harness.
+
 ## 0.2.0 — 2026-12-12
 
 Studio Annual visual refresh. Same local-first beta, new surface.

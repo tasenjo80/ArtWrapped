@@ -1,0 +1,74 @@
+{
+  "generatedAt": "2026-12-13T11:22:50.534Z",
+  "machine": {
+    "platform": "win32",
+    "release": "10.0.26300",
+    "cpu": "AMD Ryzen 7 5800X 8-Core Processor             ",
+    "cores": 16,
+    "totalMemoryBytes": 25688412160
+  },
+  "runtime": {
+    "node": "26.7.0",
+    "app": "0.2.0"
+  },
+  "count": 500,
+  "source": {
+    "bytes": 44383747,
+    "durationMs": 10601.427200000002
+  },
+  "changedFiles": 25,
+  "thumbs": {
+    "files": 525,
+    "bytes": 166842778
+  },
+  "scenarios": [
+    {
+      "label": "Cold",
+      "durationMs": 24573.7002,
+      "indexed": 500,
+      "excluded": 0,
+      "duplicate": 0,
+      "undated": 0,
+      "captures": 0,
+      "peakRssBytes": 242151424,
+      "maxRssBytes": 315408384,
+      "heapUsedBytes": 21655408,
+      "loopP50Ms": 29.999103,
+      "loopP99Ms": 34.078719,
+      "loopMaxMs": 35.782655,
+      "indexBytes": 548271
+    },
+    {
+      "label": "Warm thumbs",
+      "durationMs": 1113.511400000003,
+      "indexed": 500,
+      "excluded": 0,
+      "duplicate": 0,
+      "undated": 0,
+      "captures": 0,
+      "peakRssBytes": 178364416,
+      "maxRssBytes": 315408384,
+      "heapUsedBytes": 30164432,
+      "loopP50Ms": 20.217855,
+      "loopP99Ms": 22.953983,
+      "loopMaxMs": 23.789567,
+      "indexBytes": 548271
+    },
+    {
+      "label": "Changed 25 files",
+      "durationMs": 2200.7834000000003,
+      "indexed": 500,
+      "excluded": 0,
+      "duplicate": 0,
+      "undated": 0,
+      "captures": 0,
+      "peakRssBytes": 242348032,
+      "maxRssBytes": 315408384,
+      "heapUsedBytes": 30155576,
+      "loopP50Ms": 20.692991,
+      "loopP99Ms": 30.441471,
+      "loopMaxMs": 34.439167,
+      "indexBytes": 548271
+    }
+  ]
+}

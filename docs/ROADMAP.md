@@ -257,7 +257,14 @@ v0.1 and v0.2 ship with **no network features**. That is compatible with the loc
 - AI-design trope audit and corrections; screenshots and docs refreshed.
 - v0.2.0 tagged and released.
 
-**Next:** Phase 4 — real libraries and performance, following [REAL-LIBRARIES.md](./REAL-LIBRARIES.md): benchmark a 2k-piece folder, then SQLite + incremental multi-root scanning and a utility-process scanner. Settings follow as v0.3.1.
+**Sprint 5: Real libraries — in progress**
+
+- v0.3 research and plan: [REAL-LIBRARIES.md](./REAL-LIBRARIES.md).
+- Benchmark harness and v0.2 baseline recorded for 100 / 500 / 2k / 5k files.
+- 2k baseline: 102 s cold, 4.6 s warm thumbs, 640 MB of thumbnails.
+- Next: SQLite store, legacy migration and incremental multi-root scanner.
+
+**Next:** Phase 1 — store and migration, then the incremental scanner. Settings follow as v0.3.1.
 
 ---
 

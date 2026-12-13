@@ -361,9 +361,26 @@ A renamed file appears as one new row and one missing row. Preserve the missing 
 
 ## 7. Performance plan
 
-### Targets
+### Measured v0.2 baseline
 
-Baseline: not yet measured on v0.2. Phase 0 records the actual numbers before any storage work begins; do not treat these targets as achieved.
+Recorded 2026-12-13 on an AMD Ryzen 7 5800X / 16 cores / 24 GB RAM / Windows 11, local SSD. Full reports and method: [benchmarks/README.md](./benchmarks/README.md).
+
+| Files | Cold | Warm thumbs | Changed 5% | Peak RSS | Loop p99 | Thumbs |
+|---:|---:|---:|---:|---:|---:|---:|
+| 100 | 5.0 s | 216 ms | 483 ms | 218 MB | 33 ms | 31.7 MB |
+| 500 | 24.6 s | 1.1 s | 2.2 s | 231 MB | 34 ms | 159.1 MB |
+| 2,000 | 102 s | 4.6 s | 8.9 s | 271 MB | 35 ms | 639.6 MB |
+| 5,000 | 4.2 min | 11.7 s | 23.7 s | 292 MB | 35 ms | 1,612.4 MB |
+
+Implications:
+
+- Cold scan is ~50 ms/file and linear; 2k is **12 s over the 90 s target**, while 5k (4.2 min) is inside the 5 min stress target.
+- “Warm thumbs” is still a full re-read: 4.6 s for 2k and 11.7 s for 5k, both over the 3 s target. Incremental classification is the fix, not more thumbnail caching.
+- 1600 px thumbnails cost **640 MB for 2k** and **1.6 GB for 5k**, so the 480 px thumb / on-demand preview split is mandatory.
+- Main-loop p99 is 35 ms even at 5k, under the 50 ms gate but too close for slower machines and EXIF-heavy libraries. The utility process is still warranted.
+- Peak RSS is ~271 MB for 2k and ~292 MB for 5k; bounded, with headroom before the 600 MB target.
+
+The benchmark gate decides whether the utility process alone is enough or a pool is needed.
 
 | Scenario | Target |
 |---|---|
@@ -375,8 +392,6 @@ Baseline: not yet measured on v0.2. Phase 0 records the actual numbers before an
 | App RSS during 2k scan | bounded, target < 600 MB |
 | Library first paint | < 1 s from cached DB |
 | Player | 60 fps, no full library in renderer |
-
-The benchmark gate decides whether the utility process alone is enough or a pool is needed.
 
 ### Derivative pipeline
 
@@ -490,14 +505,14 @@ The v0.2 `index.json` backup and `overrides.json` remain valid, so a user can re
 
 Estimates are focused working days, not calendar promises.
 
-### Phase 0 — Benchmark and decisions (1–2 days)
+### Phase 0 — Benchmark and decisions (complete · 2026-12-13)
 
-- Build the synthetic library benchmark harness.
-- Baseline v0.2 on 500 / 2,000 / 5,000 files: cold scan, warm scan, memory, thumbnail size.
-- Decide utility-process concurrency, thumbnail sizes, and whether a pool is ever needed.
-- Write the numbers into this document and the release notes.
+- Built the synthetic library benchmark harness (`npm run benchmark:library`).
+- Recorded v0.2 baselines for 100 / 500 / 2,000 / 5,000 files: cold scan, warm scan, changed subset, memory, event-loop delay, thumbnail size. Reports are in [benchmarks/README.md](./benchmarks/README.md).
+- Decisions: `node:sqlite`, a utility process per scan, 480 px thumbs with on-demand previews, incremental classification as the first performance work. No worker pool until a benchmark says one process is not enough.
+- Updated this plan with the measured numbers and the implications above.
 
-**Gate:** targets measured, not guessed; no storage code until the baseline is recorded.
+**Gate met:** the baseline is recorded, not guessed. Phase 1 can start with real numbers.
 
 ### Phase 1 — Store and migration (3 days)
 
