@@ -1,17 +1,19 @@
+import { useEffect, useState, type ReactNode } from 'react';
 import {
-  useEffect,
-  useMemo,
-  useState,
-  type ReactNode,
-} from 'react';
+  useInfiniteQuery,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
 import {
   formatDateForPrecision,
   isValidDayString,
   type Artwork,
-  type ArtworkOverride,
+  type ArtworkListItem,
+  type BulkCopyGroup,
   type DateKind,
   type DatePrecision,
-  type LibraryIndex,
+  type LibrarySnapshot,
+  type ReviewFilter,
 } from '@artwrapped/core';
 import type { OverrideUpdate } from '../../shared/ipc';
 
@@ -26,8 +28,6 @@ const SOURCE_LABELS: Record<string, string> = {
   unknown: 'Undated',
 };
 
-type ReviewFilter = 'attention' | 'undated' | 'captured' | 'hidden' | 'favorites' | 'all';
-
 const FILTERS: Array<{ value: ReviewFilter; label: string }> = [
   { value: 'attention', label: 'Needs attention' },
   { value: 'undated', label: 'Undated' },
@@ -41,41 +41,29 @@ function sourceLabel(source: string): string {
   return SOURCE_LABELS[source] ?? source;
 }
 
-function pieceDate(artwork: Artwork): string {
+function pieceDate(artwork: Pick<Artwork, 'date' | 'datePrecision'>): string {
   if (!artwork.date) return 'Undated';
   return formatDateForPrecision(artwork.date, artwork.datePrecision);
 }
 
-function attentionScore(artwork: Artwork): number {
-  if (!artwork.date) return 0;
-  if (artwork.dateSource === 'manual') return 5;
-  if (artwork.dateSource === 'birthtime' || artwork.dateSource === 'mtime') return 1;
-  return 2 + artwork.dateConfidence;
-}
-
-function needsAttention(artwork: Artwork): boolean {
-  if (!artwork.date) return true;
-  if (artwork.dateConfidence < 0.7) return true;
-  return artwork.dateSource === 'birthtime' || artwork.dateSource === 'mtime';
-}
-
 interface DateReviewProps {
-  library: LibraryIndex;
+  snapshot: LibrarySnapshot;
   imageUrl: (artworkId: string, variant: 'thumb' | 'full') => string;
   onClose: () => void;
-  onSave: (update: OverrideUpdate) => Promise<void>;
-  onSaveMany: (updates: OverrideUpdate[]) => Promise<void>;
+  onSave: (update: OverrideUpdate) => Promise<LibrarySnapshot>;
+  onSaveMany: (updates: OverrideUpdate[]) => Promise<LibrarySnapshot>;
 }
 
 export function DateReview({
-  library,
+  snapshot,
   imageUrl,
   onClose,
   onSave,
   onSaveMany,
 }: DateReviewProps): ReactNode {
+  const queryClient = useQueryClient();
   const [filter, setFilter] = useState<ReviewFilter>('attention');
-  const [selectedPath, setSelectedPath] = useState<string | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   const [date, setDate] = useState('');
   const [precision, setPrecision] = useState<DatePrecision>('day');
   const [dateKind, setDateKind] = useState<DateKind>('made');
@@ -84,50 +72,45 @@ export function DateReview({
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
 
-  const visible = useMemo(
-    () => library.artworks.filter((artwork) => !artwork.excluded),
-    [library],
-  );
+  const reviewQuery = useInfiniteQuery({
+    queryKey: ['review', filter, snapshot.revision],
+    queryFn: ({ pageParam }) =>
+      window.artwrapped.queryReview({
+        filter,
+        offset: pageParam,
+        limit: 100,
+      }),
+    initialPageParam: 0,
+    getNextPageParam: (last) =>
+      last.hasMore ? last.offset + last.limit : undefined,
+  });
 
-  const filtered = useMemo(() => {
-    const matches = visible.filter((artwork) => {
-      switch (filter) {
-        case 'attention':
-          return needsAttention(artwork);
-        case 'undated':
-          return !artwork.date;
-        case 'captured':
-          return artwork.isCapture;
-        case 'hidden':
-          return artwork.hidden;
-        case 'favorites':
-          return artwork.favorite;
-        case 'all':
-        default:
-          return true;
-      }
-    });
-    return matches.sort((a, b) => {
-      const score = attentionScore(a) - attentionScore(b);
-      if (score !== 0) return score;
-      return (a.date ?? '').localeCompare(b.date ?? '') || a.relativePath.localeCompare(b.relativePath);
-    });
-  }, [visible, filter]);
+  const items = reviewQuery.data?.pages.flatMap((page) => page.items) ?? [];
+  const total = reviewQuery.data?.pages[0]?.total ?? snapshot.reviewCounts[filter];
 
-  const selected = useMemo(
-    () => filtered.find((artwork) => artwork.relativePath === selectedPath) ?? null,
-    [filtered, selectedPath],
-  );
+  const detailQuery = useQuery({
+    queryKey: ['artwork', selectedId, snapshot.revision],
+    queryFn: () =>
+      selectedId ? window.artwrapped.getArtwork(selectedId) : Promise.resolve(null),
+    enabled: Boolean(selectedId),
+  });
+  const selected = detailQuery.data ?? null;
+
+  const bulkQuery = useQuery({
+    queryKey: ['bulk-groups', snapshot.revision],
+    queryFn: () => window.artwrapped.getBulkCopyGroups(),
+  });
+  const bulkGroups: BulkCopyGroup[] = bulkQuery.data ?? [];
 
   useEffect(() => {
-    if (filtered.length === 0) {
-      setSelectedPath(null);
+    if (items.length === 0) {
+      setSelectedId(null);
       return;
     }
-    if (!filtered.some((artwork) => artwork.relativePath === selectedPath)) {
-      setSelectedPath(filtered[0]?.relativePath ?? null);
+    if (!items.some((artwork) => artwork.id === selectedId)) {
+      setSelectedId(items[0]?.id ?? null);
     }
-  }, [filtered, selectedPath]);
+  }, [items, selectedId]);
 
   useEffect(() => {
     if (!selected) return;
@@ -159,47 +142,29 @@ export function DateReview({
     };
   }, [onClose]);
 
-  const bulkGroups = useMemo(() => {
-    const byCreation = new Map<string, Artwork[]>();
-    for (const artwork of visible) {
-      if (!artwork.birthtime) continue;
-      const group = byCreation.get(artwork.birthtime);
-      if (group) group.push(artwork);
-      else byCreation.set(artwork.birthtime, [artwork]);
-    }
-    const threshold = Math.max(5, Math.ceil(visible.length * 0.1));
-    return Array.from(byCreation.entries())
-      .filter(([, group]) => group.length >= threshold)
-      .sort((a, b) => b[1].length - a[1].length)
-      .map(([creation, group]) => ({
-        creation,
-        group,
-        fixable: group.filter(
-          (artwork) =>
-            artwork.mtime &&
-            isValidDayString(artwork.mtime) &&
-            artwork.mtime !== artwork.birthtime &&
-            artwork.dateSource !== 'manual',
-        ),
-      }))
-      .filter((entry) => entry.fixable.length >= 2);
-  }, [visible]);
+  async function afterSave(next: LibrarySnapshot, message: string): Promise<void> {
+    setNotice(message);
+    void next;
+    await queryClient.invalidateQueries();
+  }
 
   async function saveCurrent(): Promise<void> {
     if (!selected) return;
     if (date && !isValidDayString(date)) return;
-    const override: ArtworkOverride = {
-      date: date || null,
-      precision: date ? precision : 'unknown',
-      dateKind,
-      hidden,
-      favorite,
-    };
     setBusy(true);
     setNotice(null);
     try {
-      await onSave({ relativePath: selected.relativePath, override });
-      setNotice('Date saved. The show and stats update immediately.');
+      const next = await onSave({
+        artworkId: selected.id,
+        override: {
+          date: date || null,
+          precision: date ? precision : 'unknown',
+          dateKind,
+          hidden,
+          favorite,
+        },
+      });
+      await afterSave(next, 'Date saved. The show and stats update immediately.');
     } catch {
       setNotice('Could not save that date. Check the error banner.');
     } finally {
@@ -212,8 +177,11 @@ export function DateReview({
     setBusy(true);
     setNotice(null);
     try {
-      await onSave({ relativePath: selected.relativePath, override: null });
-      setNotice('Override cleared; the scanner date is back.');
+      const next = await onSave({
+        artworkId: selected.id,
+        override: null,
+      });
+      await afterSave(next, 'Override cleared; the scanner date is back.');
     } catch {
       setNotice('Could not clear that override.');
     } finally {
@@ -221,40 +189,37 @@ export function DateReview({
     }
   }
 
-  async function spreadGroup(group: Artwork[], creation: string): Promise<void> {
-    const updates: OverrideUpdate[] = group
-      .filter(
-        (artwork) =>
-          artwork.mtime &&
-          isValidDayString(artwork.mtime) &&
-          artwork.mtime !== artwork.birthtime &&
-          artwork.dateSource !== 'manual',
-      )
-      .map((artwork) => ({
-        relativePath: artwork.relativePath,
-        override: {
-          date: artwork.mtime,
-          precision: 'day',
-          dateKind: artwork.isCapture ? 'captured' : 'made',
-          hidden: artwork.hidden,
-          favorite: artwork.favorite,
-        } satisfies ArtworkOverride,
-      }));
+  async function spreadGroup(group: BulkCopyGroup): Promise<void> {
+    const updates: OverrideUpdate[] = group.fixable.map((artwork) => ({
+      artworkId: artwork.id,
+      override: {
+        date: artwork.mtime,
+        precision: 'day',
+        dateKind: artwork.isCapture ? 'captured' : 'made',
+        hidden: artwork.hidden,
+        favorite: artwork.favorite,
+      },
+    }));
     if (updates.length < 2) return;
     const accepted = window.confirm(
-      `Spread ${updates.length} pieces from ${creation} onto their modified dates?`,
+      `Spread ${updates.length} pieces from ${group.creation} onto their modified dates?`,
     );
     if (!accepted) return;
     setBusy(true);
     setNotice(null);
     try {
-      await onSaveMany(updates);
-      setNotice(`Spread ${updates.length} pieces by modified date.`);
+      const next = await onSaveMany(updates);
+      await afterSave(next, `Spread ${updates.length} pieces by modified date.`);
     } catch {
       setNotice('Could not apply the bulk fix. Check the error banner.');
     } finally {
       setBusy(false);
     }
+  }
+
+  function selectFilter(next: ReviewFilter): void {
+    setFilter(next);
+    setSelectedId(null);
   }
 
   return (
@@ -265,7 +230,7 @@ export function DateReview({
             <h2>Review dates</h2>
           </div>
           <div className="review-head-meta">
-            <span>{visible.length} pieces</span>
+            <span>{total} pieces</span>
             <button type="button" className="ghost-button" onClick={onClose}>
               Close
             </button>
@@ -274,20 +239,22 @@ export function DateReview({
 
         {bulkGroups.length > 0 && (
           <div className="review-bulk">
-            {bulkGroups.map(({ creation, group, fixable }) => (
-              <div className="review-bulk-card" key={creation}>
+            {bulkGroups.map((group) => (
+              <div className="review-bulk-card" key={group.creation}>
                 <div>
-                  <strong>{group.length} pieces share creation date {creation}</strong>
+                  <strong>
+                    {group.count} pieces share creation date {group.creation}
+                  </strong>
                   <span>
-                    This often means a bulk copy. {fixable.length} have a different modified
-                    date.
+                    This often means a bulk copy. {group.fixable.length} have a different
+                    modified date.
                   </span>
                 </div>
                 <button
                   type="button"
                   className="ghost-button"
                   disabled={busy}
-                  onClick={() => void spreadGroup(group, creation)}
+                  onClick={() => void spreadGroup(group)}
                 >
                   Spread by modified time
                 </button>
@@ -306,23 +273,27 @@ export function DateReview({
                   role="tab"
                   aria-selected={filter === option.value}
                   className={`filter-button${filter === option.value ? ' is-active' : ''}`}
-                  onClick={() => setFilter(option.value)}
+                  onClick={() => selectFilter(option.value)}
                 >
                   {option.label}
+                  <span className="filter-count">
+                    {snapshot.reviewCounts[option.value]}
+                  </span>
                 </button>
               ))}
             </div>
 
             <div className="review-list-scroll">
-              {filtered.length === 0 && (
+              {reviewQuery.isLoading && <div className="review-empty">Loading…</div>}
+              {!reviewQuery.isLoading && items.length === 0 && (
                 <div className="review-empty">Nothing in this filter.</div>
               )}
-              {filtered.map((artwork) => (
+              {items.map((artwork: ArtworkListItem) => (
                 <button
-                  key={artwork.relativePath}
+                  key={artwork.id}
                   type="button"
-                  className={`review-row${selected?.relativePath === artwork.relativePath ? ' is-selected' : ''}`}
-                  onClick={() => setSelectedPath(artwork.relativePath)}
+                  className={`review-row${selectedId === artwork.id ? ' is-selected' : ''}`}
+                  onClick={() => setSelectedId(artwork.id)}
                 >
                   <img
                     src={imageUrl(artwork.id, 'thumb')}
@@ -351,13 +322,25 @@ export function DateReview({
                   </span>
                 </button>
               ))}
+              {reviewQuery.hasNextPage && (
+                <button
+                  type="button"
+                  className="ghost-button review-load-more"
+                  disabled={reviewQuery.isFetchingNextPage}
+                  onClick={() => void reviewQuery.fetchNextPage()}
+                >
+                  {reviewQuery.isFetchingNextPage ? 'Loading…' : 'Load more'}
+                </button>
+              )}
             </div>
           </aside>
 
           <section className="review-editor">
             {!selected ? (
               <div className="review-empty review-empty--large">
-                Select a piece to review its dates.
+                {detailQuery.isLoading
+                  ? 'Loading piece…'
+                  : 'Select a piece to review its dates.'}
               </div>
             ) : (
               <>

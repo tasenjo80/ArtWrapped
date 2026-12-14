@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import {
-  buildShow,
+  useInfiniteQuery,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
+import {
   estimateShowSeconds,
-  formatDateForPrecision,
-  getAvailableYears,
-  summarizeLibrary,
-  type Artwork,
-  type LibraryIndex,
+  type LibraryFilter,
+  type LibrarySnapshot,
 } from '@artwrapped/core';
 import {
   builtInThemes,
@@ -16,17 +17,7 @@ import {
 import { Player, type PlayerSettings } from '@artwrapped/player';
 import type { Bootstrap, OverrideUpdate, ScanProgress } from '../../shared/ipc';
 import { DateReview } from './DateReview';
-
-const SOURCE_LABELS: Record<string, string> = {
-  exif: 'EXIF',
-  xmp: 'XMP',
-  filename: 'Filename',
-  folder: 'Folder',
-  birthtime: 'Created',
-  mtime: 'Modified',
-  manual: 'Manual',
-  unknown: 'Undated',
-};
+import { LibraryGrid } from './LibraryGrid';
 
 const MAX_PIECE_OPTIONS = [
   { value: 40, label: 'Short (40s)' },
@@ -36,15 +27,6 @@ const MAX_PIECE_OPTIONS = [
   { value: 0, label: 'Everything' },
 ];
 
-type Filter =
-  | 'all'
-  | 'included'
-  | 'undated'
-  | 'captures'
-  | 'hidden'
-  | 'favorites'
-  | 'excluded';
-
 function errorText(error: unknown): string {
   if (error instanceof Error) return error.message;
   return String(error);
@@ -52,15 +34,6 @@ function errorText(error: unknown): string {
 
 function plural(value: number, singular: string, pluralForm?: string): string {
   return `${value} ${value === 1 ? singular : (pluralForm ?? `${singular}s`)}`;
-}
-
-function dateLabel(artwork: Artwork): string {
-  if (!artwork.date) return 'Undated';
-  return formatDateForPrecision(artwork.date, artwork.datePrecision);
-}
-
-function sourceLabel(source: string): string {
-  return SOURCE_LABELS[source] ?? source;
 }
 
 function minutesLabel(totalSeconds: number): string {
@@ -96,24 +69,6 @@ function ScanOverlay({
         </button>
       </div>
     </div>
-  );
-}
-
-function SourceBadge({ artwork }: { artwork: Artwork }): ReactNode {
-  const label = artwork.date ? sourceLabel(artwork.dateSource) : 'Undated';
-  const confidence = artwork.date ? Math.round(artwork.dateConfidence * 100) : 0;
-  return (
-    <span
-      className={`source-badge source-${artwork.dateSource}`}
-      title={
-        artwork.candidates
-          .map((candidate) => `${candidate.detail ?? candidate.source}: ${candidate.date}`)
-          .join('\n') || 'No date candidates found'
-      }
-    >
-      {label}
-      {artwork.date && <span className="source-confidence">{confidence}%</span>}
-    </span>
   );
 }
 
@@ -157,16 +112,18 @@ function EmptyState({ onChoose, busy }: { onChoose: () => void; busy: boolean })
 }
 
 export default function App(): ReactNode {
+  const queryClient = useQueryClient();
   const [bootstrap, setBootstrap] = useState<Bootstrap | null>(null);
   const [config, setConfig] = useState<AppConfig | null>(null);
-  const [library, setLibrary] = useState<LibraryIndex | null>(null);
+  const [snapshot, setSnapshot] = useState<LibrarySnapshot | null>(null);
   const [selectedYear, setSelectedYear] = useState<number | 'latest'>('latest');
+  const [configRevision, setConfigRevision] = useState(0);
   const [scanning, setScanning] = useState(false);
   const [progress, setProgress] = useState<ScanProgress | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [view, setView] = useState<'library' | 'player'>('library');
-  const [filter, setFilter] = useState<Filter>('included');
+  const [filter, setFilter] = useState<LibraryFilter>('included');
   const [artistName, setArtistName] = useState('');
   const [reviewOpen, setReviewOpen] = useState(false);
 
@@ -178,7 +135,7 @@ export default function App(): ReactNode {
         if (!mounted) return;
         setBootstrap(data);
         setConfig(data.config);
-        setLibrary(data.library);
+        setSnapshot(data.snapshot);
         setSelectedYear(data.config.show.year);
         setArtistName(data.config.copy.artistName);
       })
@@ -192,14 +149,8 @@ export default function App(): ReactNode {
 
   useEffect(() => window.artwrapped.onScanProgress(setProgress), []);
 
-  const availableYears = useMemo(
-    () => getAvailableYears(library?.artworks ?? []),
-    [library],
-  );
-  const summary = useMemo(
-    () => (library ? summarizeLibrary(library.artworks) : null),
-    [library],
-  );
+  const availableYears = snapshot?.years ?? [];
+  const summary = snapshot?.summary ?? null;
 
   useEffect(() => {
     if (availableYears.length === 0) return;
@@ -213,36 +164,32 @@ export default function App(): ReactNode {
       ? (availableYears[availableYears.length - 1] ?? null)
       : selectedYear;
 
-  const show = useMemo(() => {
-    if (!config || !library) return null;
-    const eligible = config.show.includeCaptured
-      ? library.artworks
-      : library.artworks.filter((artwork) => !artwork.isCapture);
-    return buildShow(eligible, {
-      year: selectedYear,
-      chapters: config.show.chapters,
-      maxPieces: config.show.maxPieces,
-      sampling: config.show.sampling,
-      seed:
-        config.show.seed === 'auto'
-          ? `${selectedYear}-${library.scannedAt}`
-          : config.show.seed,
-      includeUndated: config.show.includeUndated,
-      stats: config.scenes.stats,
-      compare: config.scenes.compare,
-      scenes: {
-        intro: config.scenes.intro,
-        chapter: config.scenes.chapter,
-        outro: config.scenes.outro,
-      },
-      copy: {
-        artistName: config.copy.artistName,
-        showTitle: config.copy.showTitle,
-        intro: config.copy.intro,
-        outro: config.copy.outro,
-      },
-    });
-  }, [config, library, selectedYear]);
+  const libraryQuery = useInfiniteQuery({
+    queryKey: ['library', filter, snapshot?.revision ?? 0],
+    queryFn: ({ pageParam }) =>
+      window.artwrapped.queryLibrary({
+        filter,
+        offset: pageParam,
+        limit: 200,
+      }),
+    initialPageParam: 0,
+    getNextPageParam: (last) =>
+      last.hasMore ? last.offset + last.limit : undefined,
+    enabled: Boolean(snapshot),
+  });
+
+  const libraryItems = useMemo(
+    () => libraryQuery.data?.pages.flatMap((page) => page.items) ?? [],
+    [libraryQuery.data],
+  );
+  const libraryTotal = libraryQuery.data?.pages[0]?.total ?? 0;
+
+  const showQuery = useQuery({
+    queryKey: ['show', selectedYear, snapshot?.revision ?? 0, configRevision],
+    queryFn: () => window.artwrapped.buildShow(selectedYear),
+    enabled: Boolean(snapshot && config),
+  });
+  const show = showQuery.data ?? null;
 
   const theme = useMemo(
     () => resolveTheme(config?.theme ?? 'studio-day'),
@@ -269,55 +216,37 @@ export default function App(): ReactNode {
     };
   }, [config]);
 
-  const visibleArtworks = useMemo(() => {
-    const items = library?.artworks ?? [];
-    const filtered = items.filter((artwork) => {
-      switch (filter) {
-        case 'included':
-          return !artwork.excluded && !artwork.hidden;
-        case 'undated':
-          return !artwork.excluded && !artwork.hidden && !artwork.date;
-        case 'captures':
-          return !artwork.excluded && !artwork.hidden && artwork.isCapture;
-        case 'hidden':
-          return !artwork.excluded && artwork.hidden;
-        case 'favorites':
-          return !artwork.excluded && artwork.favorite;
-        case 'excluded':
-          return artwork.excluded;
-        case 'all':
-        default:
-          return true;
-      }
-    });
-    return filtered
-      .slice()
-      .sort((a, b) => (b.date ?? '').localeCompare(a.date ?? '') || a.relativePath.localeCompare(b.relativePath));
-  }, [library, filter]);
-
   async function updateConfig(patch: unknown): Promise<void> {
     try {
       const next = await window.artwrapped.saveConfig(patch);
       setConfig(next);
+      const freshSnapshot = await window.artwrapped.getSnapshot();
+      if (freshSnapshot) setSnapshot(freshSnapshot);
+      setConfigRevision((value) => value + 1);
+      await queryClient.invalidateQueries({ queryKey: ['show'] });
     } catch (saveError) {
       setError(errorText(saveError));
     }
   }
 
-  async function saveOverride(update: OverrideUpdate): Promise<void> {
+  async function saveOverride(update: OverrideUpdate): Promise<LibrarySnapshot> {
     try {
       const next = await window.artwrapped.saveOverride(update);
-      setLibrary(next);
+      setSnapshot(next);
+      await queryClient.invalidateQueries();
+      return next;
     } catch (saveError) {
       setError(errorText(saveError));
       throw saveError;
     }
   }
 
-  async function saveOverrides(updates: OverrideUpdate[]): Promise<void> {
+  async function saveOverrides(updates: OverrideUpdate[]): Promise<LibrarySnapshot> {
     try {
       const next = await window.artwrapped.saveOverrides(updates);
-      setLibrary(next);
+      setSnapshot(next);
+      await queryClient.invalidateQueries();
+      return next;
     } catch (saveError) {
       setError(errorText(saveError));
       throw saveError;
@@ -330,11 +259,14 @@ export default function App(): ReactNode {
     setNotice(null);
     setProgress({ phase: 'discovering', done: 0, total: 0, message: 'Starting…' });
     try {
-      const index = await window.artwrapped.scan(rootPath ? { rootPath } : {});
+      const nextSnapshot = await window.artwrapped.scan(
+        rootPath ? { rootPath } : {},
+      );
       const fresh = await window.artwrapped.bootstrap();
-      setLibrary(index);
+      setSnapshot(nextSnapshot);
       setConfig(fresh.config);
       setBootstrap(fresh);
+      await queryClient.invalidateQueries();
       setProgress(null);
     } catch (scanError) {
       if (scanError instanceof Error && /cancel/i.test(scanError.message)) {
@@ -441,11 +373,11 @@ export default function App(): ReactNode {
           </div>
         )}
 
-        {bootstrap && !library && (
+        {bootstrap && !snapshot && (
           <EmptyState onChoose={() => void chooseFolder()} busy={scanning} />
         )}
 
-        {bootstrap && library && config && summary && (
+        {bootstrap && snapshot && config && summary && (
           <>
             <section className="library-head">
               <div>
@@ -455,11 +387,11 @@ export default function App(): ReactNode {
                 </h1>
                 <div
                   className="library-path"
-                  title={(library.rootPaths ?? [library.rootPath]).join('\n')}
+                  title={(snapshot.rootPaths ?? []).join('\n')}
                 >
-                  {(library.rootPaths?.length ?? 0) > 1
-                    ? `${library.rootPaths?.length} folders`
-                    : library.rootPath}
+                  {snapshot.rootPaths.length > 1
+                    ? `${snapshot.rootPaths.length} folders`
+                    : snapshot.rootPaths[0]}
                 </div>
               </div>
               <div className="library-actions">
@@ -606,7 +538,7 @@ export default function App(): ReactNode {
                 </div>
               )}
 
-              {library.warnings?.map((warning) => (
+              {snapshot.warnings?.map((warning) => (
                 <div className="notice notice--warning" key={warning}>
                   {warning}
                 </div>
@@ -636,7 +568,7 @@ export default function App(): ReactNode {
                         ['favorites', 'Favourites'],
                         ['excluded', 'Excluded'],
                         ['all', 'All'],
-                      ] as Array<[Filter, string]>
+                      ] as Array<[LibraryFilter, string]>
                     ).map(([key, label]) => (
                       <button
                         key={key}
@@ -645,62 +577,49 @@ export default function App(): ReactNode {
                         onClick={() => setFilter(key)}
                       >
                         {label}
+                        <span className="filter-count">{snapshot.counts[key]}</span>
                       </button>
                     ))}
                   </div>
                 </div>
               </div>
 
-              <div className="artwork-grid">
-                {visibleArtworks.slice(0, 300).map((artwork) => (
-                  <article
-                    key={artwork.id}
-                    className={`artwork-card${artwork.excluded ? ' is-excluded' : ''}`}
-                    title={artwork.exclusionReason ?? artwork.path}
+              {libraryQuery.isError && (
+                <div className="grid-empty">
+                  {errorText(libraryQuery.error)}
+                  <button
+                    type="button"
+                    className="ghost-button"
+                    onClick={() => void libraryQuery.refetch()}
                   >
-                    <div className="thumb-wrap">
-                      <img
-                        src={window.artwrapped.imageUrl(artwork.id, 'thumb')}
-                        alt={artwork.fileName}
-                        loading="lazy"
-                        draggable={false}
-                      />
-                      {artwork.excluded && (
-                        <span className="excluded-label">
-                          {artwork.exclusionReason ?? 'Excluded'}
-                        </span>
-                      )}
-                    </div>
-                    <div className="artwork-info">
-                      <div className="artwork-date">{dateLabel(artwork)}</div>
-                      <div className="badge-row">
-                        <SourceBadge artwork={artwork} />
-                        {artwork.isCapture && <span className="capture-badge">captured</span>}
-                        {artwork.hidden && <span className="capture-badge">hidden</span>}
-                        {artwork.favorite && <span className="capture-badge">favourite</span>}
-                      </div>
-                      <div className="artwork-name">{artwork.fileName}</div>
-                    </div>
-                  </article>
-                ))}
-              </div>
+                    Try again
+                  </button>
+                </div>
+              )}
 
-              {visibleArtworks.length === 0 && (
+              {!libraryQuery.isError && libraryTotal === 0 && !libraryQuery.isLoading && (
                 <div className="grid-empty">No pieces match this filter.</div>
               )}
-              {visibleArtworks.length > 300 && (
-                <div className="grid-note">
-                  Showing the first 300 of {visibleArtworks.length} pieces.
-                </div>
+
+              {!libraryQuery.isError && (libraryQuery.isLoading || libraryTotal > 0) && (
+                <LibraryGrid
+                  items={libraryItems}
+                  total={libraryTotal}
+                  resetKey={`${filter}-${snapshot.revision}`}
+                  hasNextPage={Boolean(libraryQuery.hasNextPage)}
+                  isFetchingNextPage={libraryQuery.isFetchingNextPage}
+                  fetchNextPage={() => void libraryQuery.fetchNextPage()}
+                  imageUrl={(id, variant) => window.artwrapped.imageUrl(id, variant)}
+                />
               )}
             </section>
           </>
         )}
       </main>
 
-      {reviewOpen && library && (
+      {reviewOpen && snapshot && (
         <DateReview
-          library={library}
+          snapshot={snapshot}
           imageUrl={(id, variant) => window.artwrapped.imageUrl(id, variant)}
           onClose={() => setReviewOpen(false)}
           onSave={saveOverride}

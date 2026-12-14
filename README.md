@@ -91,7 +91,7 @@ The library:
 
 ## Stack
 
-Electron + React + Vite + TypeScript · npm workspaces · `exifr` · `sharp` · SQLite via `node:sqlite` · Zod config · Vitest · Playwright (Electron + site smoke) · GitHub Pages.
+Electron + React + Vite + TypeScript · npm workspaces · `exifr` · `sharp` · SQLite via `node:sqlite` · TanStack Query/Virtual · Zod config · Vitest · Playwright (Electron + site smoke) · GitHub Pages.
 
 ## Principles
 

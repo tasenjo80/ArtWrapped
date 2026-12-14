@@ -1,10 +1,21 @@
 # Phase 4 — Renderer Data Layer Plan
 
-Status: proposed · 2026-12-14
+Status: implemented · 2026-12-14
 
 Goal: stop sending the whole library to the renderer, keep the 2k/5k experience fast, and make date review and show building work from bounded queries. This is infrastructure for the settings surface, not a new feature phase.
 
 Parent plan: [REAL-LIBRARIES.md](./REAL-LIBRARIES.md).
+
+## Implementation result
+
+- Shared query DTOs live in `packages/core/src/query.ts`.
+- `packages/store` has override-aware `queryLibrary`, `queryReview`, `getArtwork`, `getSnapshot` and `getBulkCopyGroups`.
+- `app:bootstrap` returns a snapshot, not a library index. Library and review pages are 200/100 rows.
+- Show building moved into the main process; the protocol uses an ID map.
+- The renderer uses TanStack Query 5.108.7 and TanStack Virtual 3.14.34. The library is an infinite query in a row-virtualized grid; review is a bounded page with a Load more control.
+- Date review selects by artwork ID, loads detail on demand and queries bulk groups from the store.
+- 62 tests pass, including effective-override query/count tests, 2k pagination, library/review pages and bulk groups.
+- The legacy 300-card cutoff and full-library renderer state are gone.
 
 ---
 

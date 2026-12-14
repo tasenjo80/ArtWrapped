@@ -556,17 +556,16 @@ Estimates are focused working days, not calendar promises.
 
 **Gate met:** UI stays responsive during a 2k scan; cancel works; packaged smoke scans and plays; all performance targets pass.
 
-### Phase 4 — Renderer data layer (planned · ~8–9 focused days)
+### Phase 4 — Renderer data layer (complete · 2026-12-14)
 
 **Goal:** the renderer never owns the library. Full plan: [PHASE-4-RENDERER.md](./PHASE-4-RENDERER.md).
 
-- Shared list/detail/snapshot DTOs in core.
-- Store queries for paginated library, review, counts, detail and bulk groups, override-aware in SQL.
-- Main builds the show and returns scenes; protocol resolves via an id map.
-- Renderer uses TanStack Query + Virtual: infinite 200-row pages, virtualized grid, detail on demand.
-- Legacy IPC wrappers stay until each surface is migrated.
+- Shared DTOs, override-aware store pages/counts/detail/bulk groups and snapshot.
+- Main builds the show; protocol resolves via an ID map.
+- Renderer uses TanStack Query + Virtual: 200-row library pages, virtualized grid, detail-on-demand review.
+- No `LibraryIndex` crosses `app:bootstrap`.
 
-**Gate:** no full-library payload; 5k scroll is smooth; review/override/show parity; packaged smoke.
+**Gate met:** bounded IPC, virtual library, review/override/show parity and packaged smoke.
 
 **Ship v0.3.0 “Real libraries” here if the schedule is tight.**
 

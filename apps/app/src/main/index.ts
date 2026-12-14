@@ -13,10 +13,21 @@ import {
 import type { Artwork, LibraryIndex } from '@artwrapped/core';
 import {
   applyArtworkOverride,
+  buildShow,
+  getAvailableYears,
   isValidDayString,
+  summarizeLibrary,
   type ArtworkOverride,
+  type BulkCopyGroup,
   type DateKind,
   type DatePrecision,
+  type LibraryFilter,
+  type LibraryPage,
+  type LibraryQuery,
+  type LibrarySnapshot,
+  type ReviewFilter,
+  type ReviewQuery,
+  type Show,
 } from '@artwrapped/core';
 import type {
   Bootstrap,
@@ -52,6 +63,8 @@ let thumbsDir = '';
 let scanning = false;
 let libraryStore: LibraryStore | null = null;
 let activeScan: { cancel: () => void } | null = null;
+let libraryRevision = 0;
+let artworkById = new Map<string, Artwork>();
 
 function configPath(): string {
   return path.join(dataDir, 'config.json');
@@ -126,10 +139,97 @@ function applyOverrides(raw: LibraryIndex): LibraryIndex {
     ...raw,
     warnings,
     artworks: raw.artworks.map((artwork) => {
-      const saved = overrides[overrideKey(raw.rootPath, artwork.relativePath)];
+      const saved =
+        overrides[overrideKey(artwork.rootPath, artwork.relativePath)];
       return saved ? applyArtworkOverride(artwork, saved) : artwork;
     }),
   };
+}
+
+function setLibraryIndex(raw: LibraryIndex | null): void {
+  rawLibraryIndex = raw;
+  libraryIndex = raw ? applyOverrides(raw) : null;
+  artworkById = new Map(
+    (libraryIndex?.artworks ?? []).map((artwork) => [artwork.id, artwork]),
+  );
+}
+
+function fallbackSnapshot(): LibrarySnapshot | null {
+  if (!libraryIndex) return null;
+  const artworks = libraryIndex.artworks;
+  const included = artworks.filter((artwork) => !artwork.excluded);
+  const attention = included.filter(
+    (artwork) =>
+      !artwork.date ||
+      artwork.dateConfidence < 0.7 ||
+      artwork.dateSource === 'birthtime' ||
+      artwork.dateSource === 'mtime',
+  );
+  const counts = {
+    included: included.filter((artwork) => !artwork.hidden).length,
+    undated: included.filter((artwork) => !artwork.hidden && !artwork.date).length,
+    captures: included.filter((artwork) => !artwork.hidden && artwork.isCapture).length,
+    hidden: included.filter((artwork) => artwork.hidden).length,
+    favorites: included.filter((artwork) => artwork.favorite).length,
+    excluded: artworks.length - included.length,
+    all: artworks.length,
+  } satisfies LibrarySnapshot['counts'];
+  const reviewCounts = {
+    attention: attention.length,
+    undated: included.filter((artwork) => !artwork.date).length,
+    captured: included.filter((artwork) => artwork.isCapture).length,
+    hidden: included.filter((artwork) => artwork.hidden).length,
+    favorites: included.filter((artwork) => artwork.favorite).length,
+    all: included.length,
+  } satisfies LibrarySnapshot['reviewCounts'];
+
+  return {
+    revision: libraryRevision,
+    rootPaths: libraryIndex.rootPaths ?? [libraryIndex.rootPath],
+    scannedAt: libraryIndex.scannedAt,
+    summary: summarizeLibrary(artworks),
+    years: getAvailableYears(artworks),
+    counts,
+    reviewCounts,
+    warnings: libraryIndex.warnings ?? [],
+  };
+}
+
+function currentSnapshot(): LibrarySnapshot | null {
+  if (libraryStore) return libraryStore.getSnapshot(libraryRevision);
+  return fallbackSnapshot();
+}
+
+function showForYear(year: number | 'latest'): Show | null {
+  if (!config || !libraryIndex) return null;
+  const eligible = config.show.includeCaptured
+    ? libraryIndex.artworks
+    : libraryIndex.artworks.filter((artwork) => !artwork.isCapture);
+
+  return buildShow(eligible, {
+    year,
+    chapters: config.show.chapters,
+    maxPieces: config.show.maxPieces,
+    sampling: config.show.sampling,
+    seed:
+      config.show.seed === 'auto'
+        ? `${year}-${libraryIndex.scannedAt}`
+        : config.show.seed,
+    includeUndated: config.show.includeUndated,
+    stats: config.scenes.stats,
+    compare: config.scenes.compare,
+    scenes: {
+      intro: config.scenes.intro,
+      chapter: config.scenes.chapter,
+      outro: config.scenes.outro,
+    },
+    copy: {
+      artistName: config.copy.artistName,
+      showTitle: config.copy.showTitle,
+      intro: config.copy.intro,
+      outro: config.copy.outro,
+    },
+  });
 }
 
 async function persistOverrides(): Promise<void> {
@@ -142,8 +242,12 @@ async function persistOverrides(): Promise<void> {
 async function saveOverrideEntries(updates: OverrideUpdate[]): Promise<LibraryIndex | null> {
   if (!rawLibraryIndex) return null;
   for (const update of updates) {
-    if (typeof update.relativePath !== 'string' || !update.relativePath) continue;
-    const key = overrideKey(rawLibraryIndex.rootPath, update.relativePath);
+    if (typeof update.artworkId !== 'string' || !update.artworkId) continue;
+    const artwork = rawLibraryIndex.artworks.find(
+      (entry) => entry.id === update.artworkId,
+    );
+    if (!artwork) continue;
+    const key = overrideKey(artwork.rootPath, artwork.relativePath);
     const next = sanitizeOverride(update.override);
     if (next) overrides[key] = next;
     else delete overrides[key];
@@ -155,6 +259,10 @@ async function saveOverrideEntries(updates: OverrideUpdate[]): Promise<LibraryIn
     console.warn('[store] could not mirror overrides:', error);
   }
   libraryIndex = applyOverrides(rawLibraryIndex);
+  artworkById = new Map(
+    (libraryIndex?.artworks ?? []).map((artwork) => [artwork.id, artwork]),
+  );
+  libraryRevision += 1;
   return libraryIndex;
 }
 
@@ -233,8 +341,8 @@ async function loadState(): Promise<void> {
   try {
     const stored = libraryStore?.loadLibraryIndex() ?? null;
     if (stored) {
-      rawLibraryIndex = stored;
-      libraryIndex = applyOverrides(stored);
+      setLibraryIndex(stored);
+      libraryRevision = 1;
       try {
         await fs.access(indexPath());
         await archiveLegacyIndex();
@@ -249,17 +357,17 @@ async function loadState(): Promise<void> {
     if (parsed && typeof parsed.rootPath === 'string' && Array.isArray(parsed.artworks)) {
       if (libraryStore) {
         const imported = libraryStore.importLibraryIndex(parsed);
-        rawLibraryIndex = imported;
-        libraryIndex = applyOverrides(imported);
+        setLibraryIndex(imported);
+        libraryRevision = 1;
         await archiveLegacyIndex();
       } else {
-        rawLibraryIndex = parsed;
-        libraryIndex = applyOverrides(parsed);
+        setLibraryIndex(parsed);
+        libraryRevision = 1;
       }
     }
   } catch {
-    rawLibraryIndex = null;
-    libraryIndex = null;
+    setLibraryIndex(null);
+    libraryRevision = 0;
   }
 }
 
@@ -279,8 +387,8 @@ async function loadDemoRoot(): Promise<void> {
   await persistConfig();
   if (rawLibraryIndex?.rootPath === resolved) return;
   const nextRaw = await runLibraryScan([resolved]);
-  rawLibraryIndex = nextRaw;
-  libraryIndex = applyOverrides(nextRaw);
+  setLibraryIndex(nextRaw);
+  libraryRevision += 1;
   await persistIndex(nextRaw);
 }
 
@@ -374,7 +482,9 @@ function registerProtocol(): void {
   protocol.handle('artwrapped', async (request) => {
     const url = new URL(request.url);
     const id = decodeURIComponent(url.pathname.replace(/^\//, ''));
-    const artwork = libraryIndex?.artworks.find((entry) => entry.id === id);
+    const artwork =
+      artworkById.get(id) ??
+      libraryIndex?.artworks.find((entry) => entry.id === id);
     if (!artwork) return new Response('Not found', { status: 404 });
 
     let filePath: string;
@@ -533,11 +643,39 @@ async function runLibraryScan(
 function registerIpc(): void {
   ipcMain.handle('app:bootstrap', (): Bootstrap => ({
     config,
-    library: libraryIndex,
+    snapshot: currentSnapshot(),
     appVersion: app.getVersion(),
     platform: process.platform,
     dataDir,
   }));
+
+  ipcMain.handle('library:snapshot', (): LibrarySnapshot | null =>
+    currentSnapshot(),
+  );
+
+  ipcMain.handle('library:query', (_event, query: LibraryQuery) => {
+    if (!libraryStore) throw new Error('Library store is not available.');
+    return libraryStore.queryLibrary(query);
+  });
+
+  ipcMain.handle('library:review', (_event, query: ReviewQuery) => {
+    if (!libraryStore) throw new Error('Library store is not available.');
+    return libraryStore.queryReview(query);
+  });
+
+  ipcMain.handle('library:artwork', (_event, id: string) => {
+    if (!libraryStore) throw new Error('Library store is not available.');
+    return libraryStore.getArtwork(id);
+  });
+
+  ipcMain.handle('library:bulk-groups', (): BulkCopyGroup[] => {
+    if (!libraryStore) return [];
+    return libraryStore.getBulkCopyGroups();
+  });
+
+  ipcMain.handle('show:build', (_event, year: number | 'latest') =>
+    showForYear(year),
+  );
 
   ipcMain.handle('library:choose', async (): Promise<string | null> => {
     const result = await dialog.showOpenDialog({
@@ -608,13 +746,13 @@ function registerIpc(): void {
       const nextRaw = await runLibraryScan(roots, (progress) =>
         sendProgress(event.sender, progress),
       );
-      rawLibraryIndex = nextRaw;
-      libraryIndex = applyOverrides(nextRaw);
+      setLibraryIndex(nextRaw);
+      libraryRevision += 1;
       await persistIndex(nextRaw);
       void cleanupOrphanThumbs(
         new Set(nextRaw.artworks.map((artwork) => artwork.contentHash)),
       );
-      return libraryIndex;
+      return currentSnapshot() as LibrarySnapshot;
     } finally {
       scanning = false;
     }
@@ -623,19 +761,20 @@ function registerIpc(): void {
   ipcMain.handle('config:save', async (_event, patch: unknown): Promise<AppConfig> => {
     config = parseConfig(mergeConfig(config, patch));
     await persistConfig();
+    libraryRevision += 1;
     return config;
   });
 
   ipcMain.handle('overrides:update', async (_event, update: OverrideUpdate) => {
     const next = await saveOverrideEntries([update]);
     if (!next) throw new Error('Scan a library before editing dates.');
-    return next;
+    return currentSnapshot() as LibrarySnapshot;
   });
 
   ipcMain.handle('overrides:update-many', async (_event, updates: OverrideUpdate[]) => {
     const next = await saveOverrideEntries(Array.isArray(updates) ? updates : []);
     if (!next) throw new Error('Scan a library before editing dates.');
-    return next;
+    return currentSnapshot() as LibrarySnapshot;
   });
 
   ipcMain.handle('app:openExternal', async (_event, url: string): Promise<void> => {

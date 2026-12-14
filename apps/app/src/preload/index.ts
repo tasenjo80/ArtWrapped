@@ -7,21 +7,41 @@ import type {
   ScanRequest,
 } from '../shared/ipc';
 import type { AppConfig } from '@artwrapped/config';
-import type { LibraryIndex } from '@artwrapped/core';
+import type {
+  Artwork,
+  BulkCopyGroup,
+  LibraryPage,
+  LibraryQuery,
+  LibrarySnapshot,
+  ReviewQuery,
+  Show,
+} from '@artwrapped/core';
 
 const api: ArtwrappedApi = {
   bootstrap: () => ipcRenderer.invoke('app:bootstrap') as Promise<Bootstrap>,
   chooseFolder: () => ipcRenderer.invoke('library:choose') as Promise<string | null>,
   addRoot: () => ipcRenderer.invoke('library:add-root') as Promise<AppConfig | null>,
   scan: (request?: ScanRequest) =>
-    ipcRenderer.invoke('library:scan', request ?? {}) as Promise<LibraryIndex>,
+    ipcRenderer.invoke('library:scan', request ?? {}) as Promise<LibrarySnapshot>,
   cancelScan: () => ipcRenderer.invoke('library:cancel-scan') as Promise<boolean>,
   saveConfig: (patch: unknown) =>
     ipcRenderer.invoke('config:save', patch) as Promise<AppConfig>,
+  queryLibrary: (query: LibraryQuery) =>
+    ipcRenderer.invoke('library:query', query) as Promise<LibraryPage>,
+  queryReview: (query: ReviewQuery) =>
+    ipcRenderer.invoke('library:review', query) as Promise<LibraryPage>,
+  getArtwork: (id: string) =>
+    ipcRenderer.invoke('library:artwork', id) as Promise<Artwork | null>,
+  getSnapshot: () =>
+    ipcRenderer.invoke('library:snapshot') as Promise<LibrarySnapshot | null>,
+  getBulkCopyGroups: () =>
+    ipcRenderer.invoke('library:bulk-groups') as Promise<BulkCopyGroup[]>,
+  buildShow: (year: number | 'latest') =>
+    ipcRenderer.invoke('show:build', year) as Promise<Show | null>,
   saveOverride: (update: OverrideUpdate) =>
-    ipcRenderer.invoke('overrides:update', update) as Promise<LibraryIndex>,
+    ipcRenderer.invoke('overrides:update', update) as Promise<LibrarySnapshot>,
   saveOverrides: (updates: OverrideUpdate[]) =>
-    ipcRenderer.invoke('overrides:update-many', updates) as Promise<LibraryIndex>,
+    ipcRenderer.invoke('overrides:update-many', updates) as Promise<LibrarySnapshot>,
   imageUrl: (artworkId: string, variant: 'thumb' | 'full') =>
     `artwrapped://${variant === 'thumb' ? 'thumb' : 'art'}/${encodeURIComponent(artworkId)}`,
   onScanProgress: (listener: (progress: ScanProgress) => void) => {

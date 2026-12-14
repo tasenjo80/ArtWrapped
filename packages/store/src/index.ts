@@ -1,9 +1,26 @@
 import { createHash } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
-import type {
-  Artwork,
-  ArtworkOverride,
-  LibraryIndex,
+import {
+  isValidDayString,
+  LIBRARY_FILTERS,
+  REVIEW_FILTERS,
+  type Artwork,
+  type ArtworkListItem,
+  type ArtworkOverride,
+  type BulkCopyGroup,
+  type DateKind,
+  type DatePrecision,
+  type DateSource,
+  type LibraryCounts,
+  type LibraryFilter,
+  type LibraryIndex,
+  type LibraryPage,
+  type LibraryQuery,
+  type LibrarySnapshot,
+  type LibrarySummary,
+  type ReviewCounts,
+  type ReviewFilter,
+  type ReviewQuery,
 } from '@artwrapped/core';
 
 const SCHEMA_VERSION = 1;
@@ -157,6 +174,11 @@ export interface LibraryStore {
   beginScanRun(rootPath: string): number;
   finishScanRun(id: number, summary: ScanRunSummary): void;
   setRootWarnings(rootPath: string, warnings: string[]): void;
+  queryLibrary(query: LibraryQuery): LibraryPage;
+  queryReview(query: ReviewQuery): LibraryPage;
+  getArtwork(id: string): Artwork | null;
+  getSnapshot(revision: number): LibrarySnapshot;
+  getBulkCopyGroups(): BulkCopyGroup[];
 }
 
 interface RootRow {
@@ -278,6 +300,169 @@ function storedFileFromRow(row: ArtworkRow): StoredFile {
     datingFingerprint: row.dating_fingerprint,
     missing: Boolean(row.missing),
   };
+}
+
+const EFFECTIVE_CTE = `
+WITH effective AS (
+  SELECT
+    a.id,
+    r.path AS root_path,
+    a.abs_path,
+    a.relative_path,
+    a.file_name,
+    a.ext,
+    a.format,
+    a.bytes,
+    a.width,
+    a.height,
+    a.content_hash,
+    a.perceptual_hash,
+    CASE WHEN u.date IS NOT NULL THEN u.date ELSE a.date END AS date_eff,
+    CASE WHEN u.date IS NOT NULL THEN 'manual' ELSE a.date_source END AS source_eff,
+    CASE WHEN u.date IS NOT NULL THEN 1 ELSE a.date_confidence END AS confidence_eff,
+    CASE WHEN u.date IS NOT NULL THEN u.precision ELSE a.date_precision END AS precision_eff,
+    CASE WHEN u.date IS NOT NULL THEN u.date_kind ELSE a.date_kind END AS kind_eff,
+    a.candidates_json,
+    a.birthtime,
+    a.mtime,
+    a.is_screenshot,
+    a.is_capture,
+    a.camera,
+    a.excluded,
+    a.exclusion_reason,
+    a.duplicate_of,
+    COALESCE(u.hidden, 0) AS hidden_eff,
+    COALESCE(u.favorite, 0) AS favorite_eff
+  FROM artworks a
+  JOIN roots r ON r.id = a.root_id
+  LEFT JOIN user_state u
+    ON u.root_path = replace(r.path, char(92), '/')
+   AND u.relative_path = a.relative_path
+  WHERE a.missing = 0
+)
+`;
+
+const LIBRARY_FILTER_SQL: Record<LibraryFilter, string> = {
+  included: 'excluded = 0 AND hidden_eff = 0',
+  undated: 'excluded = 0 AND hidden_eff = 0 AND date_eff IS NULL',
+  captures: 'excluded = 0 AND hidden_eff = 0 AND is_capture = 1',
+  hidden: 'excluded = 0 AND hidden_eff = 1',
+  favorites: 'excluded = 0 AND favorite_eff = 1',
+  excluded: 'excluded = 1',
+  all: '1 = 1',
+};
+
+const REVIEW_FILTER_SQL: Record<ReviewFilter, string> = {
+  attention:
+    "excluded = 0 AND (date_eff IS NULL OR confidence_eff < 0.7 OR source_eff IN ('birthtime', 'mtime'))",
+  undated: 'excluded = 0 AND date_eff IS NULL',
+  captured: 'excluded = 0 AND is_capture = 1',
+  hidden: 'excluded = 0 AND hidden_eff = 1',
+  favorites: 'excluded = 0 AND favorite_eff = 1',
+  all: 'excluded = 0',
+};
+
+const LIBRARY_SORT = 'date_eff DESC, relative_path ASC, id ASC';
+const REVIEW_SORT = `
+  CASE
+    WHEN date_eff IS NULL THEN 0
+    WHEN source_eff IN ('birthtime', 'mtime') THEN 1
+    WHEN source_eff = 'manual' THEN 5
+    ELSE 2 + confidence_eff
+  END ASC,
+  date_eff ASC,
+  relative_path ASC,
+  id ASC
+`;
+
+interface EffectiveRow {
+  id: string;
+  root_path: string;
+  abs_path: string;
+  relative_path: string;
+  file_name: string;
+  ext: string;
+  format: string;
+  bytes: number;
+  width: number;
+  height: number;
+  content_hash: string;
+  perceptual_hash: string | null;
+  date_eff: string | null;
+  source_eff: string;
+  confidence_eff: number;
+  precision_eff: string;
+  kind_eff: string;
+  candidates_json: string;
+  birthtime: string | null;
+  mtime: string | null;
+  is_screenshot: number;
+  is_capture: number;
+  camera: string | null;
+  excluded: number;
+  exclusion_reason: string | null;
+  duplicate_of: string | null;
+  hidden_eff: number;
+  favorite_eff: number;
+}
+
+function listItemFromRow(row: EffectiveRow): ArtworkListItem {
+  return {
+    id: row.id,
+    relativePath: row.relative_path,
+    fileName: row.file_name,
+    date: row.date_eff,
+    dateSource: row.source_eff as DateSource,
+    dateConfidence: row.confidence_eff,
+    datePrecision: row.precision_eff as DatePrecision,
+    dateKind: row.kind_eff as DateKind,
+    isCapture: Boolean(row.is_capture),
+    excluded: Boolean(row.excluded),
+    exclusionReason: row.exclusion_reason,
+    hidden: Boolean(row.hidden_eff),
+    favorite: Boolean(row.favorite_eff),
+    duplicateOf: row.duplicate_of,
+    width: row.width,
+    height: row.height,
+    contentHash: row.content_hash,
+  };
+}
+
+function effectiveArtworkFromRow(row: EffectiveRow): Artwork {
+  return {
+    id: row.id,
+    rootPath: row.root_path,
+    path: row.abs_path,
+    relativePath: row.relative_path,
+    fileName: row.file_name,
+    ext: row.ext,
+    format: row.format,
+    bytes: row.bytes,
+    width: row.width,
+    height: row.height,
+    contentHash: row.content_hash,
+    perceptualHash: row.perceptual_hash,
+    date: row.date_eff,
+    dateSource: row.source_eff as DateSource,
+    dateConfidence: row.confidence_eff,
+    datePrecision: row.precision_eff as DatePrecision,
+    dateKind: row.kind_eff as DateKind,
+    candidates: parseCandidates(row.candidates_json),
+    birthtime: row.birthtime,
+    mtime: row.mtime,
+    isScreenshot: Boolean(row.is_screenshot),
+    isCapture: Boolean(row.is_capture),
+    camera: row.camera,
+    excluded: Boolean(row.excluded),
+    exclusionReason: row.exclusion_reason,
+    duplicateOf: row.duplicate_of,
+    hidden: Boolean(row.hidden_eff),
+    favorite: Boolean(row.favorite_eff),
+  };
+}
+
+function clampLimit(value: number): number {
+  return Math.min(500, Math.max(1, Math.floor(value)));
 }
 
 function remapIndexIds(index: LibraryIndex): {
@@ -618,6 +803,216 @@ class SqliteLibraryStore implements LibraryStore {
     this.db
       .prepare('UPDATE roots SET warnings_json = ? WHERE key = ?')
       .run(JSON.stringify(warnings), rootKeyForPath(rootPath));
+  }
+
+  queryLibrary(query: LibraryQuery): LibraryPage {
+    const limit = clampLimit(query.limit);
+    const offset = Math.max(0, Math.floor(query.offset));
+    const clause = LIBRARY_FILTER_SQL[query.filter] ?? LIBRARY_FILTER_SQL.all;
+    const totalRow = this.db
+      .prepare(`${EFFECTIVE_CTE} SELECT COUNT(*) AS count FROM effective WHERE ${clause}`)
+      .get() as { count: number };
+    const rows = this.db
+      .prepare(
+        `${EFFECTIVE_CTE}
+         SELECT * FROM effective
+         WHERE ${clause}
+         ORDER BY ${LIBRARY_SORT}
+         LIMIT ? OFFSET ?`,
+      )
+      .all(limit, offset) as unknown as EffectiveRow[];
+
+    return {
+      items: rows.map(listItemFromRow),
+      total: Number(totalRow.count),
+      offset,
+      limit,
+      hasMore: offset + rows.length < Number(totalRow.count),
+    };
+  }
+
+  queryReview(query: ReviewQuery): LibraryPage {
+    const limit = clampLimit(query.limit);
+    const offset = Math.max(0, Math.floor(query.offset));
+    const clause = REVIEW_FILTER_SQL[query.filter] ?? REVIEW_FILTER_SQL.all;
+    const totalRow = this.db
+      .prepare(`${EFFECTIVE_CTE} SELECT COUNT(*) AS count FROM effective WHERE ${clause}`)
+      .get() as { count: number };
+    const rows = this.db
+      .prepare(
+        `${EFFECTIVE_CTE}
+         SELECT * FROM effective
+         WHERE ${clause}
+         ORDER BY ${REVIEW_SORT}
+         LIMIT ? OFFSET ?`,
+      )
+      .all(limit, offset) as unknown as EffectiveRow[];
+
+    return {
+      items: rows.map(listItemFromRow),
+      total: Number(totalRow.count),
+      offset,
+      limit,
+      hasMore: offset + rows.length < Number(totalRow.count),
+    };
+  }
+
+  getArtwork(id: string): Artwork | null {
+    const row = this.db
+      .prepare(`${EFFECTIVE_CTE} SELECT * FROM effective WHERE id = ?`)
+      .get(id) as EffectiveRow | undefined;
+    return row ? effectiveArtworkFromRow(row) : null;
+  }
+
+  getSnapshot(revision: number): LibrarySnapshot {
+    const libraryCounts = LIBRARY_FILTERS.map(
+      (filter) =>
+        `SUM(CASE WHEN ${LIBRARY_FILTER_SQL[filter]} THEN 1 ELSE 0 END) AS "lib_${filter}"`,
+    ).join(', ');
+    const reviewCounts = REVIEW_FILTERS.map(
+      (filter) =>
+        `SUM(CASE WHEN ${REVIEW_FILTER_SQL[filter]} THEN 1 ELSE 0 END) AS "review_${filter}"`,
+    ).join(', ');
+
+    const row = this.db
+      .prepare(
+        `${EFFECTIVE_CTE}
+         SELECT
+           COUNT(*) AS total,
+           SUM(CASE WHEN excluded = 0 THEN 1 ELSE 0 END) AS included,
+           SUM(CASE WHEN excluded = 0 AND date_eff IS NOT NULL THEN 1 ELSE 0 END) AS dated,
+           SUM(CASE WHEN excluded = 0 AND is_capture = 1 THEN 1 ELSE 0 END) AS captures,
+           SUM(CASE WHEN excluded = 0 AND hidden_eff = 1 THEN 1 ELSE 0 END) AS hidden,
+           SUM(CASE WHEN excluded = 1 THEN 1 ELSE 0 END) AS excluded,
+           ${libraryCounts},
+           ${reviewCounts}
+         FROM effective`,
+      )
+      .get() as Record<string, number>;
+
+    const roots = this.db
+      .prepare('SELECT path, last_scan_at, warnings_json FROM roots ORDER BY id')
+      .all() as unknown as Array<{
+      path: string;
+      last_scan_at: string | null;
+      warnings_json: string;
+    }>;
+
+    const years = (
+      this.db
+        .prepare(
+          `${EFFECTIVE_CTE}
+           SELECT DISTINCT substr(date_eff, 1, 4) AS year
+           FROM effective
+           WHERE excluded = 0 AND date_eff IS NOT NULL
+           ORDER BY year ASC`,
+        )
+        .all() as unknown as Array<{ year: string }>
+    )
+      .map((entry) => Number(entry.year))
+      .filter((year) => Number.isFinite(year));
+
+    const warnings: string[] = [];
+    for (const root of roots) {
+      for (const warning of parseWarnings(root.warnings_json)) {
+        if (!warnings.includes(warning)) warnings.push(warning);
+      }
+    }
+
+    const scannedAt =
+      roots
+        .map((root) => root.last_scan_at)
+        .filter((value): value is string => Boolean(value))
+        .sort()
+        .at(-1) ?? new Date().toISOString();
+
+    const total = Number(row.total ?? 0);
+    const included = Number(row.included ?? 0);
+    const dated = Number(row.dated ?? 0);
+    const summary: LibrarySummary = {
+      total,
+      included,
+      dated,
+      undated: Math.max(0, included - dated),
+      captures: Number(row.captures ?? 0),
+      hidden: Number(row.hidden ?? 0),
+      excluded: Number(row.excluded ?? 0),
+      years,
+    };
+
+    const counts = Object.fromEntries(
+      LIBRARY_FILTERS.map((filter) => [filter, Number(row[`lib_${filter}`] ?? 0)]),
+    ) as LibraryCounts;
+    const review = Object.fromEntries(
+      REVIEW_FILTERS.map((filter) => [filter, Number(row[`review_${filter}`] ?? 0)]),
+    ) as ReviewCounts;
+
+    return {
+      revision,
+      rootPaths: roots.map((root) => root.path),
+      scannedAt,
+      summary,
+      years,
+      counts,
+      reviewCounts: review,
+      warnings,
+    };
+  }
+
+  getBulkCopyGroups(): BulkCopyGroup[] {
+    const rows = this.db
+      .prepare(
+        `${EFFECTIVE_CTE}
+         SELECT id, relative_path, birthtime, mtime, source_eff,
+                is_capture, hidden_eff, favorite_eff
+         FROM effective
+         WHERE excluded = 0 AND birthtime IS NOT NULL`,
+      )
+      .all() as unknown as Array<{
+      id: string;
+      relative_path: string;
+      birthtime: string;
+      mtime: string | null;
+      source_eff: string;
+      is_capture: number;
+      hidden_eff: number;
+      favorite_eff: number;
+    }>;
+
+    const byCreation = new Map<string, typeof rows>();
+    for (const row of rows) {
+      const group = byCreation.get(row.birthtime);
+      if (group) group.push(row);
+      else byCreation.set(row.birthtime, [row]);
+    }
+
+    const threshold = Math.max(5, Math.ceil(rows.length * 0.1));
+    return Array.from(byCreation.entries())
+      .filter(([, group]) => group.length >= threshold)
+      .map(([creation, group]) => ({
+        creation,
+        count: group.length,
+        fixable: group
+          .filter(
+            (row) =>
+              row.mtime !== null &&
+              isValidDayString(row.mtime) &&
+              row.mtime !== row.birthtime &&
+              row.source_eff !== 'manual',
+          )
+          .map((row) => ({
+            id: row.id,
+            relativePath: row.relative_path,
+            mtime: row.mtime as string,
+            birthtime: row.birthtime,
+            isCapture: Boolean(row.is_capture),
+            hidden: Boolean(row.hidden_eff),
+            favorite: Boolean(row.favorite_eff),
+            dateSource: row.source_eff as DateSource,
+          })),
+      }))
+      .filter((group) => group.fixable.length >= 2)
+      .sort((a, b) => b.fixable.length - a.fixable.length);
   }
 
   syncOverrides(overrides: Record<string, ArtworkOverride>): void {

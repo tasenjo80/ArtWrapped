@@ -77,9 +77,7 @@ These are known and should be addressed before a public release:
 
 | Shortcut | Why | Next step |
 |---|---|---|
-| **SQLite store + JSON fallback** | Store exists; renderer still uses the in-memory index | Move renderer to paginated store queries |
-| **Full library sent to the renderer** | Simpler while the library is small | Paginate in Phase 4 |
-| **Scan isolation** | Scanner still runs in the main process | Move to a utility process in Phase 3 |
+| **Review list pagination** | 100-row pages with Load more; not virtualized like the library grid | Virtualize if review scrolling janks on 10k libraries |
 | **npm workspaces** instead of pnpm | Environment has no pnpm/corepack | Switch if desired; layout is unchanged |
 | **No telemetry/update clients** | Not needed to validate the show; telemetry defaults to off in the prototype | Implement the opt-out clients and privacy page later; the config gating exists |
 | **Screenshots only configurable via JSON** | Keep the first UI small | Expose in settings |

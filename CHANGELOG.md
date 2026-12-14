@@ -9,6 +9,8 @@
 - Move scans into an Electron utility process with throttled progress and cancel.
 - Generate 480 px library thumbnails and on-demand 2000 px previews; migrate legacy thumbs and trim the preview cache.
 - Final 2k scan: 17 s cold / 168 ms warm; 5k: 41.5 s cold / 477 ms warm.
+- Move the renderer to snapshot + paginated store queries with TanStack Query and a virtualized grid.
+- Date review now loads detail on demand and queries bulk-copy groups; show building moved to the main process.
 
 ## 0.2.0 — 2026-12-12
 

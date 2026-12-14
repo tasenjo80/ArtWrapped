@@ -274,6 +274,55 @@ select {
   padding-bottom: 4px;
 }
 
+.filter-count {
+  margin-left: 5px;
+  color: var(--muted-2);
+  font-family: var(--mono);
+  font-size: 8px;
+}
+
+.library-grid-scroll {
+  height: min(68vh, 780px);
+  overflow: auto;
+  padding: 2px 4px 10px 0;
+  scrollbar-gutter: stable;
+}
+
+.library-grid-canvas {
+  position: relative;
+  width: 100%;
+}
+
+.virtual-row {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+}
+
+.artwork-skeleton {
+  min-height: 100%;
+  background:
+    linear-gradient(100deg, transparent 20%, rgba(255, 255, 255, 0.45) 45%, transparent 70%),
+    var(--paper-2);
+  background-size: 220% 100%;
+  animation: skeleton-slide 1.4s ease-in-out infinite;
+}
+
+@keyframes skeleton-slide {
+  from {
+    background-position: 180% 0;
+  }
+  to {
+    background-position: -40% 0;
+  }
+}
+
+.review-load-more {
+  width: 100%;
+  margin-top: 10px;
+}
+
 .ghost-button {
   padding: 9px 15px;
   border: 1px solid var(--line-strong);
@@ -1352,6 +1401,7 @@ select {
 }
 
 .artwork-card {
+  height: 100%;
   border: 1.5px solid var(--line);
   border-radius: 4px;
   background: var(--surface);

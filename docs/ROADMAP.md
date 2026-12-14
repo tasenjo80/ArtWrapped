@@ -2,7 +2,7 @@
 
 Status: v0.2.0 shipped · v0.3.0 in progress · 2026-12-14
 
-The prototype vertical slice is running and the static demo site is live. v0.2.0, date review and Windows packaging are complete. v0.3 store, migration, incremental scanning and scan isolation are complete; Phase 4 is planned. Plans: [REAL-LIBRARIES.md](./REAL-LIBRARIES.md), [PHASE-4-RENDERER.md](./PHASE-4-RENDERER.md). See [PROTOTYPE.md](./PROTOTYPE.md).
+The prototype vertical slice is running and the static demo site is live. v0.2.0, date review and Windows packaging are complete. v0.3 store, migration, incremental scanning, scan isolation and the renderer query layer are complete. Plans: [REAL-LIBRARIES.md](./REAL-LIBRARIES.md), [PHASE-4-RENDERER.md](./PHASE-4-RENDERER.md). See [PROTOTYPE.md](./PROTOTYPE.md).
 
 This roadmap is about turning that slice into something people can try, trust, download, and customise.
 
@@ -135,19 +135,7 @@ v0.1 and v0.2 ship with **no network features**. That is compatible with the loc
 
 **Goal:** a 2,000-file library is pleasant, not just survivable. Full plan: [REAL-LIBRARIES.md](./REAL-LIBRARIES.md). Renderer plan: [PHASE-4-RENDERER.md](./PHASE-4-RENDERER.md).
 
-- Benchmark current JSON index and full rescan at 500 / 2,000 / 5,000 files before choosing the next storage step.
-- Move persistence behind a store interface; migrate to SQLite with `node:sqlite` (no native rebuild). Prove it in the packaged app.
-- Incremental multi-root scan keyed on path + size + mtime, with content-hash verification and metadata versioning:
-  - Reuse unchanged records.
-  - Soft-delete missing files.
-  - Preserve overrides by relative path.
-  - Clean orphan thumbnails.
-- Move scanning to a utility process; keep cancel and progress responsive.
-- Add a scan result report: skipped, corrupt, too small, offline, warnings.
-- Paginate the library and date review; stop sending the full index to the renderer.
-- Targets: 2k cold scan with thumbnails < 90 s; warm rescan < 3 s; player 60 fps; bounded memory.
-
-**Done when:** 2k files scan reliably, a rescan is near-instant, and the UI never freezes.
+**Status:** complete. SQLite, incremental multi-root scanning, utility-process scans, 480px thumbnails, snapshot/page queries, virtualized library, detail-on-demand review and main-side show building are built. Packaged smoke passes.
 
 ### Phase 5 — Full customisation (4–5 focused days)
 
@@ -268,9 +256,11 @@ v0.1 and v0.2 ship with **no network features**. That is compatible with the loc
 - 2k incremental benchmark: 212 ms warm, 5.9 s for 100 changed files. Cold scan still thumbnail-bound.
 - Utility-process scanner, cancel action, 480 px thumbs and on-demand previews complete.
 - Final benchmarks: 2k cold 17 s / warm 168 ms; 5k cold 41.5 s / warm 477 ms; thumbs 14.7 MB / 36.7 MB.
-- Next: paginated renderer queries and the start of the settings surface (Phase 4).
+- Renderer query layer complete: snapshot bootstrap, override-aware store pages, virtualized library, detail-on-demand review, bulk groups and main-side show building.
+- No full library crosses the renderer boundary; 62 tests and packaged smoke pass.
+- Next: v0.3.1 settings and import/export (Phase 5).
 
-**Next:** Phase 4 — paginated renderer data layer, then v0.3.1 settings.
+**Next:** Phase 5 — settings surface, profile import/export and JSON Schema, then v1.0 polish.
 
 ---
 
