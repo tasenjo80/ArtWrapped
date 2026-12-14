@@ -9,7 +9,7 @@ There are exactly **two** network features:
 
 Both are offered during first-run setup, with a one-click opt-out once that wizard ships. Both can be disabled later in Settings → Privacy. Nothing is sent before setup is completed.
 
-**Prototype default:** telemetry is **off** (`network.telemetry: false`) until the setup screen exists; no telemetry client is built yet.
+**Prototype default:** telemetry is **off** (`network.telemetry: false`) until the setup screen exists; no telemetry client is built yet in v0.3.
 
 ---
 

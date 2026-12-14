@@ -14,14 +14,14 @@ Parent plan: [REAL-LIBRARIES.md](./REAL-LIBRARIES.md).
 - Show building moved into the main process; the protocol uses an ID map.
 - The renderer uses TanStack Query 5.108.7 and TanStack Virtual 3.14.34. The library is an infinite query in a row-virtualized grid; review is a bounded page with a Load more control.
 - Date review selects by artwork ID, loads detail on demand and queries bulk groups from the store.
-- The suite covers effective-override query/count tests, 2k pagination, library/review pages, bulk groups and the later settings/profile tests; 67 tests pass.
+- The suite covers effective-override query/count tests, 2k pagination, library/review pages, bulk groups, settings/profile and legacy-thumb migration; 68 tests pass.
 - The legacy 300-card cutoff and full-library renderer state are gone.
 
 ---
 
 ## 1. What is still wrong
 
-The scanner/store can now handle 5k files in **41.5 s cold / 477 ms warm**, but the renderer still receives the entire library:
+The scanner/store can now handle 5k files in **50 s cold / 638 ms warm**, but the renderer still receives the entire library:
 
 - `app:bootstrap` returns `LibraryIndex` with every artwork, every date candidate, hashes and paths.
 - The 2k demo index is ~2.2 MB of JSON; a 5k/EXIF-heavy library is larger.
@@ -456,7 +456,7 @@ Performance targets:
 
 ## 11. Out of scope
 
-- Settings UI and import/export (v0.3.1).
+- Settings UI and import/export (implemented in v0.3.0).
 - Search, tags, albums, colour analysis.
 - Share cards, MP4, poster export.
 - Network features.

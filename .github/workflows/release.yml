@@ -21,7 +21,10 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm test
+      - run: npm run schema
+      - run: git diff --exit-code -- docs/schema/config.schema.json
       - run: npm run package
+      - run: node scripts/packaged-smoke.mjs
       - name: Write checksums
         shell: pwsh
         run: |
@@ -41,18 +44,19 @@ jobs:
           draft: false
           prerelease: false
           body: |
-            ArtWrapped 0.2.0 — Studio Annual.
+            ArtWrapped 0.3.0 — Real libraries.
 
-            The Studio Annual visual refresh across the app, player and demo site.
+            A faster, sturdier foundation for large art libraries, plus the full settings surface.
 
-            - New look: cool archival paper, print inks and Bricolage Grotesque / Instrument Sans / DM Mono.
-            - Refined Studio Day, Gallery Paper and Night Studio themes; old theme IDs still resolve.
-            - Date review: hide or favourite an undated piece without forcing a date override.
-            - Removed the AI-design tells from the first pass, including tracked all-caps labels, pill-badge heroes, tape/sticker chrome and uniform card shadows.
-            - Updated icon, screenshots and docs.
+            - SQLite library index with incremental rescans: 2k cold 18.9 s / warm 255 ms; 5k cold 50 s / warm 638 ms.
+            - Utility-process scanning with cancel; 480 px thumbnails and on-demand previews cut thumbnail disk from 640 MB to 14.6 MB at 2k pieces.
+            - Paginated, virtualized library; date review detail on demand; show building moved into the main process.
+            - v0.2 index, overrides and 1600 px thumbnails migrate without loss; the first incremental rescan upgrades legacy thumbs.
+            - Full settings surface: library roots, photos, dating, show, scenes, copy, playback, look, per-root sketchbook policy, advanced JSON and reset.
+            - Profile import/export for config plus date overrides, with a summary and missing-root warnings; config-only and overrides-only exports; generated JSON Schema.
 
             - Unsigned build: Windows SmartScreen will warn. Choose "More info" → "Run anyway" if you trust the source.
-            - Installer: `ArtWrapped-0.2.0-Setup.exe`
-            - Portable: `ArtWrapped-0.2.0-Portable.exe`
+            - Installer: `ArtWrapped-0.3.0-Setup.exe`
+            - Portable: `ArtWrapped-0.3.0-Portable.exe`
             - SHA-256 checksums: `SHA256SUMS.txt`
             - Fully offline. No account, telemetry or update client in this build.

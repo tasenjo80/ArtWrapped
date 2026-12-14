@@ -1,16 +1,22 @@
 # Changelog
 
-## Unreleased
+## 0.3.0 — 2026-12-14
+
+Real libraries and settings.
+
+### Library and performance
 
 - Add the v0.3 real-libraries plan and a synthetic library benchmark harness.
 - Add the SQLite library store (`node:sqlite`) with schema migrations, legacy `index.json` import, override mirroring and a legacy migration smoke test.
 - Add incremental multi-root scanning with a stat fast path, content-hash verification, soft-deleted files, scan runs and per-root photo policy.
-- Add an incremental benchmark mode; 2k warm rescan is 212 ms and 100 changed files take 5.9 s.
 - Move scans into an Electron utility process with throttled progress and cancel.
 - Generate 480 px library thumbnails and on-demand 2000 px previews; migrate legacy thumbs and trim the preview cache.
-- Final 2k scan: 17 s cold / 168 ms warm; 5k: 41.5 s cold / 477 ms warm.
+- Final 2k scan: 18.9 s cold / 255 ms warm; 5k: 50.0 s cold / 638 ms warm.
 - Move the renderer to snapshot + paginated store queries with TanStack Query and a virtualized grid.
 - Date review now loads detail on demand and queries bulk-copy groups; show building moved to the main process.
+- Migrate v0.2 `index.json` and overrides without loss, archive the legacy index, and upgrade 1600 px thumbnails to 480 px thumbs plus previews on the first rescan.
+
+### Settings
 - Add a full settings surface: library roots with per-root sketchbook policy, photos, dating priority, show, scenes, copy, playback, look and advanced JSON.
 - Validate every settings save with Zod, classify whether a re-scan is needed, and support reset to defaults.
 - Add profile import/export for config plus date overrides, with a summary dialog and missing-root warnings, plus config-only and overrides-only exports.

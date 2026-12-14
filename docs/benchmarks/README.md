@@ -46,28 +46,31 @@ Reports:
 - [2,000 files](./v0.2-baseline-2000.md)
 - [5,000 files](./v0.2-baseline-5000.md)
 
-## v0.3 incremental results
+## v0.3.0 incremental results
 
 `npm run benchmark:library -- --counts 2000 --engine incremental` uses the SQLite store and the incremental scanner. The 2,000-file run on the same machine:
 
 | Scenario | v0.2 full scan | v0.3 incremental |
 |---|---:|---:|
-| Cold | 102 s | **17 s** |
-| Warm, no changes | 4.6 s | **168 ms** |
-| 100 changed files | 8.9 s | **948 ms** |
-| Thumbnails | 639.6 MB | **14.7 MB** |
+| Cold | 102 s | **18.9 s** |
+| Warm, no changes | 4.6 s | **255 ms** |
+| 100 changed files | 8.9 s | **1.1 s** |
+| Thumbnails | 639.6 MB | **14.6 MB** |
 
 The 5,000-file run:
 
 | Scenario | Result |
 |---|---:|
-| Cold | **41.5 s** |
-| Warm, no changes | **477 ms** |
-| 250 changed files | **2.6 s** |
-| Thumbnails | **36.7 MB** |
-| Peak RSS | 240 MB cold / 301 MB changed |
+| Cold | **50.0 s** |
+| Warm, no changes | **638 ms** |
+| 250 changed files | **5.3 s** |
+| Thumbnails | **36.5 MB** |
+| Peak RSS | 264 MB cold / 319 MB changed |
+| Loop p99 | 33 ms cold / 68 ms warm / 65 ms changed |
 
-All performance targets are met. The 480 px thumb + on-demand preview split is responsible for the cold-scan and disk improvements.
+All performance targets are still met: 2k cold is under 90 s, warm is under 3 s, memory stays below 320 MB and the 480 px thumb + on-demand preview split is responsible for the cold-scan and disk improvements. The 5k loop p99 is measured in the scanner's own process; the Electron UI runs separately.
+
+Rerunning on the same machine varies by a few seconds, so treat these as wall-clock results rather than guarantees.
 
 Reports: [v0.3-incremental-2000.md](./v0.3-incremental-2000.md), [v0.3-incremental-5000.md](./v0.3-incremental-5000.md).
 

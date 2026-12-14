@@ -42,10 +42,10 @@ Effort remains the rough S/M/L from the original list. Tangibility is a separate
 | Multiple library roots | Combine digital, scans and phone exports | M | Deferred (schema supports it) | High–Medium |
 | Tags and series | Commission, study, OC, fan art, series | M | New | Medium |
 | Near-duplicate grouping | Use perceptual hashes for WIP/crops/re-exports | M | New (hashes stored) | Medium |
-| Incremental rescan | Re-read only changed files | M | Planned (v0.2) | High |
+| Incremental rescan | Re-read only changed files | M | **Shipped (v0.3)** | High |
 | Watch folder | Pick up new art automatically | M | New | Medium–High |
 | Gallery mode | Browse the library outside the show | M | Roadmap | High |
-| Import/export settings | Move config, overrides, favourites | S | Planned (v0.2) | High |
+| Import/export settings | Move config, overrides, favourites | S | **Shipped (v0.3)** | High |
 
 **Read:** favourites/hide is part of the current sprint and immediately useful. Multiple roots are mostly UI/UX because the config already supports them; cross-root dedupe and overrides need care. Near-duplicate grouping is tangible but threshold tuning will produce false positives, so it should be reviewable rather than automatic. Tags are probably the better long-term investment than a commission ledger.
 
@@ -106,7 +106,7 @@ Effort remains the rough S/M/L from the original list. Tangibility is a separate
 
 | Idea | What it does | Effort | Status | Tangibility |
 |---|---|---|---|---|
-| Full settings UI | Every config key without JSON | M | Planned (v0.2) | High |
+| Full settings UI | Every config key without JSON | M | **Shipped (v0.3)** | High |
 | Theme editor | Live colour/font/transition editing | M | Planned (v1.0) | High–Medium |
 | Theme from your art | Year palette becomes the theme | S | New | High |
 | Custom copy per scene | Edit intro/chapter/outro lines | S | New | High |
@@ -198,7 +198,7 @@ The original S/M/L labels are optimistic for anything that adds a new screen or 
 
 ## Agent additions (shelved)
 
-These are proposals from the build side. They are deliberately **not** in the roadmap; they are parked until after v0.2 and beta feedback.
+These are proposals from the build side. They are deliberately **not** in the roadmap; they are parked until after v0.3 and beta feedback.
 
 ### Realistic extensions
 
@@ -242,4 +242,4 @@ These are proposals from the build side. They are deliberately **not** in the ro
 | Stylus telemetry | Record pen pressure/time from supported tablets for real session stats | L | Low |
 | 3D studio gallery | A walkable 3D room of the year's work | L | Low |
 
-**Shelved.** No dates, no commitments; revisit only after v0.2 beta feedback.
+**Shelved.** No dates, no commitments; revisit only after v0.3 beta feedback.

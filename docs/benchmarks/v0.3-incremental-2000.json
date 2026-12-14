@@ -1,6 +1,6 @@
 {
   "engine": "incremental",
-  "generatedAt": "2026-12-13T15:32:15.217Z",
+  "generatedAt": "2026-12-14T06:05:19.523Z",
   "machine": {
     "platform": "win32",
     "release": "10.0.26300",
@@ -10,65 +10,65 @@
   },
   "runtime": {
     "node": "26.7.0",
-    "app": "0.2.0"
+    "app": "0.3.0"
   },
   "count": 2000,
   "source": {
-    "bytes": 171031373,
-    "durationMs": 44557.0294
+    "bytes": 171484830,
+    "durationMs": 64856.88509999999
   },
   "changedFiles": 100,
   "thumbs": {
     "files": 2100,
-    "bytes": 15368324
+    "bytes": 15330238
   },
   "scenarios": [
     {
       "label": "Cold",
-      "durationMs": 16979.5602,
+      "durationMs": 18928.516799999998,
       "indexed": 2000,
       "excluded": 0,
       "duplicate": 0,
       "undated": 0,
       "captures": 0,
-      "peakRssBytes": 193150976,
-      "maxRssBytes": 316309504,
-      "heapUsedBytes": 41223520,
-      "loopP50Ms": 21.643263,
-      "loopP99Ms": 30.441471,
-      "loopMaxMs": 35.684351,
+      "peakRssBytes": 194748416,
+      "maxRssBytes": 296972288,
+      "heapUsedBytes": 41418032,
+      "loopP50Ms": 21.200895,
+      "loopP99Ms": 30.425087,
+      "loopMaxMs": 34.209791,
       "indexBytes": 2192352
     },
     {
       "label": "Warm incremental",
-      "durationMs": 167.90179999999964,
+      "durationMs": 255.1195999999909,
       "indexed": 2000,
       "excluded": 0,
       "duplicate": 0,
       "undated": 0,
       "captures": 0,
-      "peakRssBytes": 196128768,
-      "maxRssBytes": 316309504,
-      "heapUsedBytes": 53385080,
-      "loopP50Ms": 20.185087,
-      "loopP99Ms": 20.348927,
-      "loopMaxMs": 20.348927,
+      "peakRssBytes": 187797504,
+      "maxRssBytes": 296972288,
+      "heapUsedBytes": 54415088,
+      "loopP50Ms": 20.021247,
+      "loopP99Ms": 26.017791,
+      "loopMaxMs": 26.017791,
       "indexBytes": 2192352
     },
     {
       "label": "Changed 100 files",
-      "durationMs": 948.3965000000026,
+      "durationMs": 1098.5439999999944,
       "indexed": 2000,
       "excluded": 0,
       "duplicate": 0,
       "undated": 0,
       "captures": 0,
-      "peakRssBytes": 279490560,
-      "maxRssBytes": 316309504,
-      "heapUsedBytes": 53067904,
+      "peakRssBytes": 254500864,
+      "maxRssBytes": 296972288,
+      "heapUsedBytes": 52904664,
       "loopP50Ms": 20.873215,
-      "loopP99Ms": 29.376511,
-      "loopMaxMs": 29.376511,
+      "loopP99Ms": 28.524543,
+      "loopMaxMs": 28.524543,
       "indexBytes": 2192352
     }
   ]

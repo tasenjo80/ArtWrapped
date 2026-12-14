@@ -1,6 +1,6 @@
 # Prototype Notes
 
-Status: **v0.2.0 Studio Annual shipped** (2026-12-12)
+Status: **v0.3.0 Real libraries shipped** (2026-12-14)
 
 - Demo: https://tasenjo80.github.io/ArtWrapped/
 - App source: https://github.com/tasenjo80/ArtWrapped
@@ -109,11 +109,9 @@ The renderer never touches the filesystem directly. Images are served through a 
 
 ## Next development step
 
-v0.2.0 is packaged and the demo is live. Follow [ROADMAP.md](./ROADMAP.md):
+v0.3.0 is packaged and the demo is live. Follow [ROADMAP.md](./ROADMAP.md):
 
-- v0.3.0: real libraries (SQLite, incremental multi-root scan, utility-process scanner) — [REAL-LIBRARIES.md](./REAL-LIBRARIES.md).
-- Phase 4: paginated/virtualized renderer queries — [PHASE-4-RENDERER.md](./PHASE-4-RENDERER.md).
-- v0.3.1: settings, import/export, JSON Schema — complete.
-- Share cards remain deferred until after v0.3.
+- v0.3.0: real libraries (SQLite, incremental multi-root scan, utility-process scanner), paginated renderer, full settings and profile import/export — [REAL-LIBRARIES.md](./REAL-LIBRARIES.md), [PHASE-4-RENDERER.md](./PHASE-4-RENDERER.md).
+- Share cards remain deferred until after release feedback.
 - v0.4: onboarding, opt-out update checks and telemetry.
 - v1.0: accessibility, audio, docs, macOS spike.

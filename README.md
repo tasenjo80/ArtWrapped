@@ -2,13 +2,13 @@
 
 A local-first "Spotify Wrapped" for artists. Point it at a folder of drawings, and it reads the dates already inside your files to play a cinematic year-in-review — your art in chronological order, with chapters, stats, and a first-vs-last finale.
 
-**Status:** Windows beta **v0.2.0**. Folder scan → metadata dating → generated show → player, with date review, overrides, the Studio Annual visual system and a generated demo library. `main` also has the v0.3 real-libraries and settings work ahead of the next release.
+**Status:** Windows beta **v0.3.0**. Folder scan → metadata dating → generated show → player, with date review, overrides, the Studio Annual visual system, a SQLite-backed library, paginated browsing, full settings and profile import/export.
 
 **Repo:** [github.com/tasenjo80/ArtWrapped](https://github.com/tasenjo80/ArtWrapped) · **Demo:** [tasenjo80.github.io/ArtWrapped](https://tasenjo80.github.io/ArtWrapped/) · **Download:** [latest Windows release](https://github.com/tasenjo80/ArtWrapped/releases/latest) · **License:** MIT
 
 ## Download
 
-Windows **v0.2.0** is an unsigned beta: installer and portable EXE are on the [latest release](https://github.com/tasenjo80/ArtWrapped/releases/latest). Windows SmartScreen will warn; choose **More info → Run anyway** if you trust the source. The app is fully offline: no account, telemetry or update client in this build.
+Windows **v0.3.0** is an unsigned beta: installer and portable EXE are on the [latest release](https://github.com/tasenjo80/ArtWrapped/releases/latest). Windows SmartScreen will warn; choose **More info → Run anyway** if you trust the source. The app is fully offline: no account, telemetry or update client in this build. Existing v0.2 libraries and date overrides migrate automatically.
 
 ## Run it
 
@@ -30,7 +30,7 @@ npm run build      # Electron app
 npm run package    # Windows installer + portable EXE
 npm run build:site # static demo site
 npm run smoke      # builds + launches Electron + plays through the demo
-npm run smoke:legacy # imports a v0.2 index into SQLite, relaunches and verifies the DB
+npm run smoke:legacy # builds a v0.2 data dir, migrates it, upgrades thumbs and verifies the DB
 npm run site:smoke # builds the site, previews it, tests demo interactions
 npm run benchmark:library -- --counts 500,2000  # synthetic scan benchmark
 npm run benchmark:library -- --counts 2000 --engine incremental  # store-backed scanner
@@ -67,6 +67,7 @@ The library:
 - **Copy-aware dating** — when creation time is later than modified time, the modified date wins; shared creation days are flagged as possible bulk copies.
 - **Date review and overrides** — inspect every candidate, set day/month/year, mark hidden or favourite, and preserve overrides across rescans.
 - **SQLite-backed library** with incremental rescans, utility-process scanning, 480 px thumbnails and on-demand previews.
+- **v0.2 migration** — imports the old index and overrides, archives the JSON and upgrades legacy 1600 px thumbnails on the first rescan.
 - **Paginated, virtualized library** — the renderer never receives the whole index; the show is built in the main process.
 - **Full settings surface** — library, photos, dating priority, show, scenes, copy, playback, look, per-root sketchbook overrides and advanced JSON, with re-scan impact prompts.
 - **Profile import/export** — config plus date overrides in one validated file; config-only and overrides-only exports; generated JSON Schema for editor autocomplete.
@@ -92,7 +93,7 @@ The library:
 - [docs/DESIGN-OVERHAUL.md](./docs/DESIGN-OVERHAUL.md) — research and plan for the total visual overhaul
 - [docs/REAL-LIBRARIES.md](./docs/REAL-LIBRARIES.md) — v0.3 research and plan for SQLite, incremental scanning and settings
 - [docs/PHASE-4-RENDERER.md](./docs/PHASE-4-RENDERER.md) — plan for paginated/virtualized renderer queries
-- [docs/benchmarks/README.md](./docs/benchmarks/README.md) — v0.2 library scan baseline and benchmark method
+- [docs/benchmarks/README.md](./docs/benchmarks/README.md) - v0.2 baseline and v0.3 incremental benchmark results and method
 - [docs/FEATURE-IDEAS.md](./docs/FEATURE-IDEAS.md) — full idea list with status, effort and tangibility
 - [docs/PROTOTYPE.md](./docs/PROTOTYPE.md) — what is built, run instructions, known shortcuts
 - [docs/CUSTOMIZATION.md](./docs/CUSTOMIZATION.md) — settings, themes, recipes, full example config

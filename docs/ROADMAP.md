@@ -1,8 +1,8 @@
 # Next Steps Roadmap
 
-Status: v0.2.0 shipped · v0.3.0 in progress · 2026-12-14
+Status: v0.3.0 shipped · v0.4 next · 2026-12-14
 
-The prototype vertical slice is running and the static demo site is live. v0.2.0, date review and Windows packaging are complete. v0.3 store, migration, incremental scanning, scan isolation, the renderer query layer and the settings/profile surface are complete. Plans: [REAL-LIBRARIES.md](./REAL-LIBRARIES.md), [PHASE-4-RENDERER.md](./PHASE-4-RENDERER.md). See [PROTOTYPE.md](./PROTOTYPE.md).
+The prototype vertical slice is running and the static demo site is live. v0.2.0, date review, Windows packaging, the v0.3 store, migration, incremental scanning, scan isolation, renderer query layer, settings/profile surface and v0.3 release hardening are complete. Plans: [REAL-LIBRARIES.md](./REAL-LIBRARIES.md), [PHASE-4-RENDERER.md](./PHASE-4-RENDERER.md). See [PROTOTYPE.md](./PROTOTYPE.md).
 
 This roadmap is about turning that slice into something people can try, trust, download, and customise.
 
@@ -51,13 +51,12 @@ The order is deliberate: date trust and the demo matter more than SQLite; networ
 | **Demo site** | Show it off | Static site + interactive demo using bundled art and the real player | Demo plays start-to-finish on GitHub Pages; playground + shareable URLs |
 | **v0.1 public beta** | Trustworthy & shareable | Date review + overrides + bulk repair, Windows installer/portable, GitHub release, download CTA | **Shipped** |
 | **v0.2 Studio Annual** | Visual refresh | Design system, app/player/site restyle, theme aliases, no new core features | **Shipped** |
-| **v0.3.0 Real libraries** | Speed and scale | SQLite index, incremental multi-root scan, utility-process scanner, paginated library | 2k-file scan meets targets; v0.2 data migrates |
-| **v0.3.1 Settings** | Make it yours | Full schema-driven settings, profile/config import-export, JSON Schema | Every documented setting reachable; profile round-trips |
+| **v0.3.0 Real libraries + settings** | Speed, scale and control | SQLite index, incremental multi-root scan, utility-process scanner, paginated library, full settings, profile import/export | **Shipped** |
 | **v0.4** | Privacy & onboarding | First-run wizard, update checks, anonymous telemetry, network log | Opt-out E2E proves zero requests; privacy page matches reality |
 | **v1.0** | The customisable release | Theme/recipe gallery, share cards/MP4, audio, accessibility polish, docs | Stable release quality; platform decision for macOS/Linux |
 | **Post-v1** | Feature brainstorm | Style evolution, streaks, archetypes, etc. | Chosen from beta feedback, not speculation |
 
-v0.1 and v0.2 ship with **no network features**. That is compatible with the local-first policy and gives us time to build the update/telemetry clients carefully in v0.4. The privacy page will say so.
+v0.1 through v0.3 ship with **no network features**. That is compatible with the local-first policy and gives us time to build the update/telemetry clients carefully in v0.4. The privacy page will say so.
 
 ---
 
@@ -245,7 +244,7 @@ v0.1 and v0.2 ship with **no network features**. That is compatible with the loc
 - AI-design trope audit and corrections; screenshots and docs refreshed.
 - v0.2.0 tagged and released.
 
-**Sprint 5: Real libraries — in progress**
+**Sprint 5: Real libraries and settings — complete**
 
 - v0.3 research and plan: [REAL-LIBRARIES.md](./REAL-LIBRARIES.md).
 - Benchmark harness and v0.2 baseline recorded for 100 / 500 / 2k / 5k files.
@@ -255,15 +254,17 @@ v0.1 and v0.2 ship with **no network features**. That is compatible with the loc
 - Incremental multi-root scanner complete: stat fast path, content-hash verification, soft-delete/restore, per-root policy, Add folder.
 - 2k incremental benchmark: 212 ms warm, 5.9 s for 100 changed files. Cold scan still thumbnail-bound.
 - Utility-process scanner, cancel action, 480 px thumbs and on-demand previews complete.
-- Final benchmarks: 2k cold 17 s / warm 168 ms; 5k cold 41.5 s / warm 477 ms; thumbs 14.7 MB / 36.7 MB.
+- Final benchmarks: 2k cold 18.9 s / warm 255 ms; 5k cold 50.0 s / warm 638 ms; thumbs 14.6 MB / 36.5 MB.
 - Renderer query layer complete: snapshot bootstrap, override-aware store pages, virtualized library, detail-on-demand review, bulk groups and main-side show building.
-- No full library crosses the renderer boundary; 67 tests and packaged smoke pass.
+- No full library crosses the renderer boundary; 68 tests, legacy migration and packaged smoke pass.
 - Settings surface complete: grouped fields, per-root sketchbook overrides, advanced JSON, reset and save-impact prompts.
 - Profile import/export round-trips config plus overrides, with summary and missing-root warnings. Config-only and overrides-only exports included.
 - JSON Schema generated at `docs/schema/config.schema.json` with `npm run schema`.
-- Next: v0.3 release hardening, migration test, docs and packaging (Phase 6).
+- Release rerun: 2k cold 18.9 s / warm 255 ms; 5k cold 50.0 s / warm 638 ms; 100/250 changed files in 1.1 s / 5.3 s; thumbs 14.6 MB / 36.5 MB.
+- Legacy migration now builds a v0.2-shaped data dir (config, index, overrides, 1600 px thumbs) and verifies archive, overrides and thumb-to-preview migration.
+- Packaged smoke passes against the 0.3.0 build; version bumped, tagged and released.
 
-**Next:** Phase 6 - full benchmark rerun, real v0.2 migration, docs, version bump and v0.3.0 release.
+**Next:** v0.4 - first-run onboarding, opt-out update checks and anonymous telemetry with a network log.
 
 ---
 
