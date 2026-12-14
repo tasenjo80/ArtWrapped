@@ -22,6 +22,7 @@ import {
   bulkCopyWarnings,
   contentHashFor,
   discoverFiles,
+  ensureThumbnail,
   isScreenLikeScreenshot,
   SCAN_METADATA_VERSION,
   type DiscoveredFile,
@@ -239,12 +240,27 @@ async function analyseFile(
   return applyExclusions(artwork, config, rootPath);
 }
 
+async function migrateLegacyThumb(
+  contentHash: string,
+  thumbsDir: string,
+  legacyThumbs: Set<string>,
+): Promise<void> {
+  if (!legacyThumbs.has(contentHash)) return;
+  try {
+    await ensureThumbnail(null, thumbsDir, contentHash);
+    legacyThumbs.delete(contentHash);
+  } catch {
+    // Best-effort: the protocol still falls back to the legacy thumbnail.
+  }
+}
+
 async function classifyFile(
   file: DiscoveredFile,
   cached: StoredFile | undefined,
   rootPath: string,
   config: AppConfig,
   thumbsDir: string,
+  legacyThumbs: Set<string>,
   fingerprint: Fingerprint,
   fingerprintValue: string,
 ): Promise<{ artwork: Artwork; record: ScanRecord; status: 'added' | 'updated' | 'unchanged' } | null> {
@@ -260,6 +276,7 @@ async function classifyFile(
     cached.mtimeMs === file.stat.mtimeMs;
 
   if (cached && sameMetadata && sameExtract && sameSelect && sameStat) {
+    await migrateLegacyThumb(cached.artwork.contentHash, thumbsDir, legacyThumbs);
     return {
       artwork: cached.artwork,
       record: {
@@ -275,6 +292,7 @@ async function classifyFile(
 
   if (cached && sameMetadata && sameExtract) {
     if (sameStat) {
+      await migrateLegacyThumb(cached.artwork.contentHash, thumbsDir, legacyThumbs);
       const artwork = applyExclusions(
         sameSelect ? cached.artwork : recomputeDate(cached.artwork, config),
         config,
@@ -295,6 +313,7 @@ async function classifyFile(
 
     const buffer = await fs.readFile(file.filePath);
     if (contentHashFor(buffer) === cached.artwork.contentHash) {
+      await migrateLegacyThumb(cached.artwork.contentHash, thumbsDir, legacyThumbs);
       const artwork = withUpdatedStat(cached.artwork, file, config, rootPath);
       return {
         artwork,
@@ -329,6 +348,7 @@ async function scanRoot(
   rootPath: string,
   config: AppConfig,
   thumbsDir: string,
+  legacyThumbs: Set<string>,
   store: LibraryStore,
   onProgress?: (progress: ScanProgress) => void,
   signal?: AbortSignal,
@@ -378,6 +398,7 @@ async function scanRoot(
           rootPath,
           config,
           thumbsDir,
+          legacyThumbs,
           fingerprint,
           fingerprintValue,
         );
@@ -429,6 +450,20 @@ async function scanRoot(
   return { records, summary };
 }
 
+async function findLegacyThumbs(thumbsDir: string): Promise<Set<string>> {
+  const hashes = new Set<string>();
+  try {
+    const entries = await fs.readdir(thumbsDir);
+    for (const file of entries) {
+      const match = /^([a-f0-9]{40})\.webp$/.exec(file);
+      if (match?.[1]) hashes.add(match[1]);
+    }
+  } catch {
+    // A missing or unreadable cache simply means nothing to migrate.
+  }
+  return hashes;
+}
+
 export async function scanLibraryIncremental(
   options: IncrementalScanOptions,
 ): Promise<IncrementalScanResult> {
@@ -438,6 +473,7 @@ export async function scanLibraryIncremental(
   );
   if (roots.length === 0) throw new Error('Choose at least one folder first.');
   await fs.mkdir(thumbsDir, { recursive: true });
+  const legacyThumbs = await findLegacyThumbs(thumbsDir);
 
   const allRecords: ScanRecord[] = [];
   const summary: IncrementalSummary = {
@@ -457,6 +493,7 @@ export async function scanLibraryIncremental(
         rootPath,
         config,
         thumbsDir,
+        legacyThumbs,
         store,
         onProgress,
         options.signal,

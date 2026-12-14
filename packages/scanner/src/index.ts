@@ -116,14 +116,18 @@ async function differenceHash(source: Buffer): Promise<string | null> {
 const THUMBNAIL_LONG_EDGE = 480;
 const thumbnailJobs = new Map<string, Promise<void>>();
 
-async function ensureThumbnail(
-  source: Buffer,
+export async function ensureThumbnail(
+  source: Buffer | null,
   thumbsDir: string,
   contentHash: string,
-): Promise<void> {
+): Promise<boolean> {
   const existingJob = thumbnailJobs.get(contentHash);
-  if (existingJob) return existingJob;
+  if (existingJob) {
+    await existingJob;
+    return true;
+  }
 
+  let migrated = false;
   const job = (async () => {
     const target = path.join(thumbsDir, `${contentHash}-thumb.webp`);
     try {
@@ -135,15 +139,15 @@ async function ensureThumbnail(
 
     const legacy = path.join(thumbsDir, `${contentHash}.webp`);
     const preview = path.join(thumbsDir, `${contentHash}-preview.webp`);
-    let input: Buffer | string = source;
+    let input: Buffer | null = source;
     let hasLegacy = false;
     try {
-      await fs.access(legacy);
-      input = legacy;
+      input = await fs.readFile(legacy);
       hasLegacy = true;
     } catch {
       // No legacy image; use the source.
     }
+    if (!input) return;
 
     await sharp(input, { failOn: 'none' })
       .rotate()
@@ -164,6 +168,7 @@ async function ensureThumbnail(
       }
       if (previewExists) await fs.rm(legacy, { force: true });
       else await fs.rename(legacy, preview);
+      migrated = true;
     }
   })();
 
@@ -173,6 +178,7 @@ async function ensureThumbnail(
   } finally {
     thumbnailJobs.delete(contentHash);
   }
+  return migrated;
 }
 
 function pushCandidate(

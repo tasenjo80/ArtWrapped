@@ -170,6 +170,41 @@ describe('incremental scanner', () => {
     expect(second.index.artworks.every((artwork) => artwork.date === null)).toBe(true);
   });
 
+  it('upgrades a legacy v0.2 thumbnail on a stat-only rescan', async () => {
+    const { rootA, thumbsDir, store: db } = await makeRoots();
+    await writeImage(rootA, '2026-04-01-legacy.jpg', { r: 90, g: 150, b: 190 });
+    const config = configFor(rootA);
+
+    const first = await scanLibraryIncremental({
+      roots: [rootA],
+      config,
+      thumbsDir,
+      store: db,
+    });
+    const artwork = first.index.artworks[0];
+    expect(artwork).toBeDefined();
+    if (!artwork) throw new Error('Scan produced no artwork.');
+
+    const thumb = path.join(thumbsDir, `${artwork.contentHash}-thumb.webp`);
+    const legacy = path.join(thumbsDir, `${artwork.contentHash}.webp`);
+    const preview = path.join(thumbsDir, `${artwork.contentHash}-preview.webp`);
+    await fs.rename(thumb, legacy);
+    const future = new Date(Date.now() + 60_000);
+    await fs.utimes(artwork.path, future, future);
+
+    const second = await scanLibraryIncremental({
+      roots: [rootA],
+      config,
+      thumbsDir,
+      store: db,
+    });
+    expect(second.summary.updated).toBe(1);
+    const files = await fs.readdir(thumbsDir);
+    expect(files).toContain(`${artwork.contentHash}-thumb.webp`);
+    expect(files).toContain(`${artwork.contentHash}-preview.webp`);
+    expect(files).not.toContain(`${artwork.contentHash}.webp`);
+  });
+
   it('stops before scanning when the signal is aborted', async () => {
     const { rootA, thumbsDir, store: db } = await makeRoots();
     await writeImage(rootA, '2026-03-01-a.jpg', { r: 60, g: 60, b: 60 });
