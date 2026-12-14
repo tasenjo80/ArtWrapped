@@ -82,6 +82,7 @@ The library:
 - [docs/ROADMAP.md](./docs/ROADMAP.md) — next steps from prototype to v1.0
 - [docs/DESIGN-OVERHAUL.md](./docs/DESIGN-OVERHAUL.md) — research and plan for the total visual overhaul
 - [docs/REAL-LIBRARIES.md](./docs/REAL-LIBRARIES.md) — v0.3 research and plan for SQLite, incremental scanning and settings
+- [docs/PHASE-4-RENDERER.md](./docs/PHASE-4-RENDERER.md) — plan for paginated/virtualized renderer queries
 - [docs/benchmarks/README.md](./docs/benchmarks/README.md) — v0.2 library scan baseline and benchmark method
 - [docs/FEATURE-IDEAS.md](./docs/FEATURE-IDEAS.md) — full idea list with status, effort and tangibility
 - [docs/PROTOTYPE.md](./docs/PROTOTYPE.md) — what is built, run instructions, known shortcuts

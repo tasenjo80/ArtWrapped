@@ -1,8 +1,8 @@
 # Next Steps Roadmap
 
-Status: v0.2.0 shipped · v0.3.0 in progress · 2026-12-13
+Status: v0.2.0 shipped · v0.3.0 in progress · 2026-12-14
 
-The prototype vertical slice is running and the static demo site is live. v0.2.0, date review and Windows packaging are complete. v0.3 store/migration is complete; the incremental scanner is next. Plan: [REAL-LIBRARIES.md](./REAL-LIBRARIES.md). See [PROTOTYPE.md](./PROTOTYPE.md).
+The prototype vertical slice is running and the static demo site is live. v0.2.0, date review and Windows packaging are complete. v0.3 store, migration, incremental scanning and scan isolation are complete; Phase 4 is planned. Plans: [REAL-LIBRARIES.md](./REAL-LIBRARIES.md), [PHASE-4-RENDERER.md](./PHASE-4-RENDERER.md). See [PROTOTYPE.md](./PROTOTYPE.md).
 
 This roadmap is about turning that slice into something people can try, trust, download, and customise.
 
@@ -133,7 +133,7 @@ v0.1 and v0.2 ship with **no network features**. That is compatible with the loc
 
 ### Phase 4 — Real libraries and performance (~15 focused days)
 
-**Goal:** a 2,000-file library is pleasant, not just survivable. Full plan: [REAL-LIBRARIES.md](./REAL-LIBRARIES.md).
+**Goal:** a 2,000-file library is pleasant, not just survivable. Full plan: [REAL-LIBRARIES.md](./REAL-LIBRARIES.md). Renderer plan: [PHASE-4-RENDERER.md](./PHASE-4-RENDERER.md).
 
 - Benchmark current JSON index and full rescan at 500 / 2,000 / 5,000 files before choosing the next storage step.
 - Move persistence behind a store interface; migrate to SQLite with `node:sqlite` (no native rebuild). Prove it in the packaged app.
