@@ -15,9 +15,16 @@ import {
   type AppConfig,
 } from '@artwrapped/config';
 import { Player, type PlayerSettings } from '@artwrapped/player';
-import type { Bootstrap, OverrideUpdate, ScanProgress } from '../../shared/ipc';
+import type {
+  Bootstrap,
+  ConfigImpact,
+  OverrideUpdate,
+  ProfileImportResult,
+  ScanProgress,
+} from '../../shared/ipc';
 import { DateReview } from './DateReview';
 import { LibraryGrid } from './LibraryGrid';
+import { Settings } from './Settings';
 
 const MAX_PIECE_OPTIONS = [
   { value: 40, label: 'Short (40s)' },
@@ -126,6 +133,7 @@ export default function App(): ReactNode {
   const [filter, setFilter] = useState<LibraryFilter>('included');
   const [artistName, setArtistName] = useState('');
   const [reviewOpen, setReviewOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
 
   useEffect(() => {
     let mounted = true;
@@ -218,15 +226,48 @@ export default function App(): ReactNode {
 
   async function updateConfig(patch: unknown): Promise<void> {
     try {
-      const next = await window.artwrapped.saveConfig(patch);
-      setConfig(next);
+      const result = await window.artwrapped.saveConfig(patch);
+      setConfig(result.config);
       const freshSnapshot = await window.artwrapped.getSnapshot();
       if (freshSnapshot) setSnapshot(freshSnapshot);
       setConfigRevision((value) => value + 1);
       await queryClient.invalidateQueries({ queryKey: ['show'] });
+      if (result.impact === 'scan') {
+        setNotice('Settings saved. Re-scan to apply library or date changes.');
+      }
     } catch (saveError) {
       setError(errorText(saveError));
     }
+  }
+
+  async function handleSettingsSaved(
+    nextConfig: AppConfig,
+    nextSnapshot: LibrarySnapshot | null,
+    impact: ConfigImpact,
+  ): Promise<void> {
+    setConfig(nextConfig);
+    if (nextSnapshot) setSnapshot(nextSnapshot);
+    setArtistName(nextConfig.copy.artistName);
+    setSelectedYear(nextConfig.show.year);
+    setConfigRevision((value) => value + 1);
+    await queryClient.invalidateQueries();
+    if (impact === 'scan') {
+      setNotice('Settings saved. Re-scan to apply library, photo or date changes.');
+    }
+  }
+
+  async function handleProfileImported(result: ProfileImportResult): Promise<void> {
+    setConfig(result.config);
+    setSnapshot(result.snapshot);
+    setArtistName(result.config.copy.artistName);
+    setSelectedYear(result.config.show.year);
+    setConfigRevision((value) => value + 1);
+    await queryClient.invalidateQueries();
+    setNotice(
+      result.missingRoots.length > 0
+        ? `Profile imported. ${result.missingRoots.length} folder${result.missingRoots.length === 1 ? ' is' : 's are'} missing; open Settings to relocate.`
+        : 'Profile imported: settings and date overrides are in place.',
+    );
   }
 
   async function saveOverride(update: OverrideUpdate): Promise<LibrarySnapshot> {
@@ -354,6 +395,15 @@ export default function App(): ReactNode {
         <div className="header-meta">
           <span>Local-first, files stay on your machine</span>
           {bootstrap && <span className="version-pill">v{bootstrap.appVersion}</span>}
+          {bootstrap && (
+            <button
+              type="button"
+              className="ghost-button header-settings"
+              onClick={() => setSettingsOpen(true)}
+            >
+              Settings
+            </button>
+          )}
         </div>
       </header>
 
@@ -624,6 +674,19 @@ export default function App(): ReactNode {
           onClose={() => setReviewOpen(false)}
           onSave={saveOverride}
           onSaveMany={saveOverrides}
+        />
+      )}
+
+      {settingsOpen && config && (
+        <Settings
+          config={config}
+          snapshot={snapshot}
+          onClose={() => setSettingsOpen(false)}
+          onRescan={() => void runScan()}
+          onSaved={(nextConfig, nextSnapshot, impact) =>
+            void handleSettingsSaved(nextConfig, nextSnapshot, impact)
+          }
+          onImported={(result) => void handleProfileImported(result)}
         />
       )}
 

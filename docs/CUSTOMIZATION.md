@@ -2,7 +2,7 @@
 
 Everything in ArtWrapped is driven by one versioned config. The UI edits it; you can also edit the JSON by hand or share partial configs as **recipes**.
 
-> **Prototype note:** the schema below is implemented, but the current UI only exposes year, sketchbook policy, show length, theme, and artist name. The other keys are accepted from `config.json` today and will get controls as the settings UI is built.
+> **Prototype note:** the settings surface exposes the active config keys (Library, Photos, Dating, Show, Scenes, Copy, Playback, Look and Advanced JSON), including per-root sketchbook overrides. Audio and network keys stay in the schema but have no controls until their clients exist. Profiles export and import config plus date overrides as one validated JSON file.
 
 See [PLAN.md](../PLAN.md) for the product plan.
 
@@ -324,5 +324,15 @@ Params are applied last, never persisted, and produce a shareable link.
 ## 6. Schema and migrations
 
 - Config has a `version` and migrates forward on load.
-- A JSON Schema is generated from the Zod definitions and published on the site, so editors offer autocomplete via `$schema`.
-- Unknown keys are preserved with a warning rather than rejected, so forward-compatible recipes don't break.
+- The JSON Schema is generated from the Zod definitions with `npm run schema` and committed at [docs/schema/config.schema.json](schema/config.schema.json). Point an editor at that file (or copy its `$id`) for autocomplete.
+- Unknown keys are dropped by validation rather than rejected, so forward-compatible recipes still load.
+
+### Profiles
+
+**Settings ? Advanced** exports three JSON shapes:
+
+- **Profile** (`kind: "artwrapped-profile"`, version 1): config plus every date override, keyed by `root/relativePath`.
+- **Config only**: the full config, with `$schema` pointing at the generated schema.
+- **Overrides only** (`kind: "artwrapped-overrides"`, version 1): just the override map.
+
+Import accepts a full profile, validates it with Zod, shows a summary (artist, theme, folders, override count) and warns about missing roots before replacing both config and overrides. Missing folders stay in the config so they can be relocated later.

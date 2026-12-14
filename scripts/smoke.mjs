@@ -69,6 +69,38 @@ try {
   await page.waitForTimeout(300);
   await page.screenshot({ path: path.join(outputDir, '09b-library-after-override.png'), fullPage: true });
 
+  await page.getByRole('button', { name: 'Settings' }).click();
+  await page.waitForSelector('.settings-shell', { timeout: 5000 });
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: path.join(outputDir, '10-settings-library.png') });
+  const settingsText = await page.locator('.settings-content').innerText();
+  console.log(`SETTINGS: ${settingsText.split('\n').slice(0, 4).join(' / ')}`);
+
+  await page.getByRole('button', { name: 'Copy', exact: true }).click();
+  const artistField = page
+    .locator('.settings-shell')
+    .getByLabel('Artist name', { exact: true });
+  await artistField.fill('Smoke Artist');
+  await page.getByRole('button', { name: 'Save settings' }).click();
+  await page.waitForTimeout(600);
+  console.log(`SETTINGS SAVE: ${await page.locator('.settings-status').innerText()}`);
+
+  await page.getByRole('button', { name: 'Advanced', exact: true }).click();
+  await page.waitForTimeout(200);
+  await page.screenshot({ path: path.join(outputDir, '11-settings-advanced.png') });
+
+  await page.getByRole('button', { name: 'Copy', exact: true }).click();
+  await page
+    .locator('.settings-shell')
+    .getByLabel('Artist name', { exact: true })
+    .fill('');
+  await page.getByRole('button', { name: 'Save settings' }).click();
+  await page.waitForTimeout(500);
+  await page.getByRole('button', { name: 'Close' }).last().click();
+  await page.waitForTimeout(300);
+  const artistValue = await page.locator('.field--artist input').inputValue();
+  console.log(`SETTINGS ROUNDTRIP: artist value is ${JSON.stringify(artistValue)}`);
+
   await page.getByRole('button', { name: /Play the show/i }).click();
   await page.waitForSelector('.aw-player', { timeout: 10_000 });
   await page.waitForTimeout(1200);

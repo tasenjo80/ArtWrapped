@@ -51,3 +51,19 @@ export function sketchbookPolicyForRoot(
   );
   return root?.photos?.sketchbook ?? config.photos.sketchbook;
 }
+
+export type ConfigImpact = 'none' | 'scan';
+
+export function configScanImpact(previous: AppConfig, next: AppConfig): ConfigImpact {
+  const scanKeys = JSON.stringify({
+    library: previous.library,
+    photos: previous.photos,
+    dating: previous.dating,
+  });
+  const nextScanKeys = JSON.stringify({
+    library: next.library,
+    photos: next.photos,
+    dating: next.dating,
+  });
+  return scanKeys === nextScanKeys ? 'none' : 'scan';
+}

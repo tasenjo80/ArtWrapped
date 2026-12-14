@@ -80,10 +80,8 @@ These are known and should be addressed before a public release:
 | **Review list pagination** | 100-row pages with Load more; not virtualized like the library grid | Virtualize if review scrolling janks on 10k libraries |
 | **npm workspaces** instead of pnpm | Environment has no pnpm/corepack | Switch if desired; layout is unchanged |
 | **No telemetry/update clients** | Not needed to validate the show; telemetry defaults to off in the prototype | Implement the opt-out clients and privacy page later; the config gating exists |
-| **Screenshots only configurable via JSON** | Keep the first UI small | Expose in settings |
-| **`scenes.intro/chapter/outro`, `playback.loop` just wired up** | Testing foundation | Add UI toggles and tests |
-| **Audio, custom CSS, recipes, extra themes** | Not core to the first look | Build after the v0.2 beta |
-| **Creative-year offset, custom date patterns, timezone overrides** | Schema exists, scanner does not apply them yet | Implement after date review UI |
+| **Audio, custom CSS, recipes, extra themes** | Not core to the first look | Build after the v0.3 beta |
+| **Creative-year offset, custom date patterns, timezone overrides** | Settings expose them, but the scanner does not apply every option yet | Implement scanner support after v0.3 |
 
 ## Architecture as built
 
@@ -115,7 +113,7 @@ v0.2.0 is packaged and the demo is live. Follow [ROADMAP.md](./ROADMAP.md):
 
 - v0.3.0: real libraries (SQLite, incremental multi-root scan, utility-process scanner) — [REAL-LIBRARIES.md](./REAL-LIBRARIES.md).
 - Phase 4: paginated/virtualized renderer queries — [PHASE-4-RENDERER.md](./PHASE-4-RENDERER.md).
-- v0.3.1: full settings, import/export and JSON Schema.
-- Share cards remain deferred until the data layer is stable.
+- v0.3.1: settings, import/export, JSON Schema — complete.
+- Share cards remain deferred until after v0.3.
 - v0.4: onboarding, opt-out update checks and telemetry.
 - v1.0: accessibility, audio, docs, macOS spike.

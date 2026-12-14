@@ -2,7 +2,10 @@ import { contextBridge, ipcRenderer } from 'electron';
 import type {
   ArtwrappedApi,
   Bootstrap,
+  ConfigSaveResult,
   OverrideUpdate,
+  ProfileExportMode,
+  ProfileImportResult,
   ScanProgress,
   ScanRequest,
 } from '../shared/ipc';
@@ -25,7 +28,11 @@ const api: ArtwrappedApi = {
     ipcRenderer.invoke('library:scan', request ?? {}) as Promise<LibrarySnapshot>,
   cancelScan: () => ipcRenderer.invoke('library:cancel-scan') as Promise<boolean>,
   saveConfig: (patch: unknown) =>
-    ipcRenderer.invoke('config:save', patch) as Promise<AppConfig>,
+    ipcRenderer.invoke('config:save', patch) as Promise<ConfigSaveResult>,
+  exportProfile: (mode?: ProfileExportMode) =>
+    ipcRenderer.invoke('config:export', mode) as Promise<string | null>,
+  importProfile: () =>
+    ipcRenderer.invoke('config:import') as Promise<ProfileImportResult | null>,
   queryLibrary: (query: LibraryQuery) =>
     ipcRenderer.invoke('library:query', query) as Promise<LibraryPage>,
   queryReview: (query: ReviewQuery) =>

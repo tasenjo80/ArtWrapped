@@ -11,6 +11,10 @@
 - Final 2k scan: 17 s cold / 168 ms warm; 5k: 41.5 s cold / 477 ms warm.
 - Move the renderer to snapshot + paginated store queries with TanStack Query and a virtualized grid.
 - Date review now loads detail on demand and queries bulk-copy groups; show building moved to the main process.
+- Add a full settings surface: library roots with per-root sketchbook policy, photos, dating priority, show, scenes, copy, playback, look and advanced JSON.
+- Validate every settings save with Zod, classify whether a re-scan is needed, and support reset to defaults.
+- Add profile import/export for config plus date overrides, with a summary dialog and missing-root warnings, plus config-only and overrides-only exports.
+- Generate and publish the config JSON Schema with `npm run schema`.
 
 ## 0.2.0 — 2026-12-12
 

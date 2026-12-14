@@ -2,7 +2,7 @@
 
 Status: v0.2.0 shipped · v0.3.0 in progress · 2026-12-14
 
-The prototype vertical slice is running and the static demo site is live. v0.2.0, date review and Windows packaging are complete. v0.3 store, migration, incremental scanning, scan isolation and the renderer query layer are complete. Plans: [REAL-LIBRARIES.md](./REAL-LIBRARIES.md), [PHASE-4-RENDERER.md](./PHASE-4-RENDERER.md). See [PROTOTYPE.md](./PROTOTYPE.md).
+The prototype vertical slice is running and the static demo site is live. v0.2.0, date review and Windows packaging are complete. v0.3 store, migration, incremental scanning, scan isolation, the renderer query layer and the settings/profile surface are complete. Plans: [REAL-LIBRARIES.md](./REAL-LIBRARIES.md), [PHASE-4-RENDERER.md](./PHASE-4-RENDERER.md). See [PROTOTYPE.md](./PROTOTYPE.md).
 
 This roadmap is about turning that slice into something people can try, trust, download, and customise.
 
@@ -30,7 +30,7 @@ This roadmap is about turning that slice into something people can try, trust, d
 
 ## 2. Guiding sequence
 
-**Immediate next track:** real libraries and performance, planned in [REAL-LIBRARIES.md](./REAL-LIBRARIES.md). Studio Annual shipped as v0.2.0. The next work is a 2k-piece benchmark, SQLite + incremental scanning, and a utility-process scanner. Settings follow as v0.3.1 if the scale work needs the full window. Share cards remain deferred until the data layer is stable.
+**Immediate next track:** v0.3 release hardening in [REAL-LIBRARIES.md](./REAL-LIBRARIES.md). The 2k/5k scan, SQLite store, renderer query layer and settings surface are built. Remaining work is a benchmark rerun, migration test, docs and packaging. Share cards remain deferred until after v0.3 ships.
 
 1. **Make it showable** — a static demo site using the real player.
 2. **Make it trustworthy** — users must be able to correct dates before a public beta.
@@ -137,16 +137,16 @@ v0.1 and v0.2 ship with **no network features**. That is compatible with the loc
 
 **Status:** complete. SQLite, incremental multi-root scanning, utility-process scans, 480px thumbnails, snapshot/page queries, virtualized library, detail-on-demand review and main-side show building are built. Packaged smoke passes.
 
-### Phase 5 — Full customisation (4–5 focused days)
+### Phase 5 — Full customisation (complete · 2026-12-14)
 
 **Goal:** deliver on "as customisable as possible" without turning the UI into a wall of toggles. Full plan: [REAL-LIBRARIES.md](./REAL-LIBRARIES.md).
 
-- Settings UI with sections: Library, Dates, Show, Look, Audio, Privacy, Advanced.
-- Expose every working key in the config schema; simple presets at the top, advanced JSON editor behind a disclosure.
-- Validate, reset, import, export; generate and publish the JSON Schema for editor autocomplete.
-- Theme import/export. A visual theme editor and recipe gallery are v1.0 polish.
-- Profile import/export: config + overrides in one validated file.
-- Leave network/audio controls out until their clients exist; do not ship dead toggles.
+- Settings surface with Library, Photos, Dating, Show, Scenes, Copy, Playback, Look and Advanced JSON.
+- Every active config key is reachable; audio/network stay out until their clients exist.
+- Validate, reset, import and export; per-root sketchbook overrides; save-impact prompts.
+- Profile import/export round-trips config plus overrides, with a summary and missing-root warnings.
+- Config-only and overrides-only exports; the generated JSON Schema lives at `docs/schema/config.schema.json` (`npm run schema`).
+- Theme import/export and a visual theme editor remain v1.0 polish.
 
 **Done when:** every documented setting that affects the current app is reachable without hand-editing JSON, and a profile round-trips.
 
@@ -257,10 +257,13 @@ v0.1 and v0.2 ship with **no network features**. That is compatible with the loc
 - Utility-process scanner, cancel action, 480 px thumbs and on-demand previews complete.
 - Final benchmarks: 2k cold 17 s / warm 168 ms; 5k cold 41.5 s / warm 477 ms; thumbs 14.7 MB / 36.7 MB.
 - Renderer query layer complete: snapshot bootstrap, override-aware store pages, virtualized library, detail-on-demand review, bulk groups and main-side show building.
-- No full library crosses the renderer boundary; 62 tests and packaged smoke pass.
-- Next: v0.3.1 settings and import/export (Phase 5).
+- No full library crosses the renderer boundary; 67 tests and packaged smoke pass.
+- Settings surface complete: grouped fields, per-root sketchbook overrides, advanced JSON, reset and save-impact prompts.
+- Profile import/export round-trips config plus overrides, with summary and missing-root warnings. Config-only and overrides-only exports included.
+- JSON Schema generated at `docs/schema/config.schema.json` with `npm run schema`.
+- Next: v0.3 release hardening, migration test, docs and packaging (Phase 6).
 
-**Next:** Phase 5 — settings surface, profile import/export and JSON Schema, then v1.0 polish.
+**Next:** Phase 6 - full benchmark rerun, real v0.2 migration, docs, version bump and v0.3.0 release.
 
 ---
 

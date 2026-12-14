@@ -30,13 +30,30 @@ export interface OverrideUpdate {
   override: ArtworkOverride | null;
 }
 
+export type ConfigImpact = 'none' | 'scan';
+
+export interface ConfigSaveResult {
+  config: AppConfig;
+  impact: ConfigImpact;
+}
+
+export type ProfileExportMode = 'profile' | 'config' | 'overrides';
+
+export interface ProfileImportResult {
+  config: AppConfig;
+  snapshot: LibrarySnapshot | null;
+  missingRoots: string[];
+}
+
 export interface ArtwrappedApi {
   bootstrap(): Promise<Bootstrap>;
   chooseFolder(): Promise<string | null>;
   addRoot(): Promise<AppConfig | null>;
   scan(request?: ScanRequest): Promise<LibrarySnapshot>;
   cancelScan(): Promise<boolean>;
-  saveConfig(patch: unknown): Promise<AppConfig>;
+  saveConfig(patch: unknown): Promise<ConfigSaveResult>;
+  exportProfile(mode?: ProfileExportMode): Promise<string | null>;
+  importProfile(): Promise<ProfileImportResult | null>;
   queryLibrary(query: LibraryQuery): Promise<LibraryPage>;
   queryReview(query: ReviewQuery): Promise<LibraryPage>;
   getArtwork(id: string): Promise<Artwork | null>;

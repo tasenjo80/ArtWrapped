@@ -14,7 +14,7 @@ Parent plan: [REAL-LIBRARIES.md](./REAL-LIBRARIES.md).
 - Show building moved into the main process; the protocol uses an ID map.
 - The renderer uses TanStack Query 5.108.7 and TanStack Virtual 3.14.34. The library is an infinite query in a row-virtualized grid; review is a bounded page with a Load more control.
 - Date review selects by artwork ID, loads detail on demand and queries bulk groups from the store.
-- 62 tests pass, including effective-override query/count tests, 2k pagination, library/review pages and bulk groups.
+- The suite covers effective-override query/count tests, 2k pagination, library/review pages, bulk groups and the later settings/profile tests; 67 tests pass.
 - The legacy 300-card cutoff and full-library renderer state are gone.
 
 ---

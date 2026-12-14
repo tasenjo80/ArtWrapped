@@ -2,7 +2,7 @@
 
 A local-first "Spotify Wrapped" for artists. Point it at a folder of drawings, and it reads the dates already inside your files to play a cinematic year-in-review — your art in chronological order, with chapters, stats, and a first-vs-last finale.
 
-**Status:** Windows beta **v0.2.0**. Folder scan → metadata dating → generated show → player, with date review, overrides, the Studio Annual visual system and a generated demo library.
+**Status:** Windows beta **v0.2.0**. Folder scan → metadata dating → generated show → player, with date review, overrides, the Studio Annual visual system and a generated demo library. `main` also has the v0.3 real-libraries and settings work ahead of the next release.
 
 **Repo:** [github.com/tasenjo80/ArtWrapped](https://github.com/tasenjo80/ArtWrapped) · **Demo:** [tasenjo80.github.io/ArtWrapped](https://tasenjo80.github.io/ArtWrapped/) · **Download:** [latest Windows release](https://github.com/tasenjo80/ArtWrapped/releases/latest) · **License:** MIT
 
@@ -34,6 +34,7 @@ npm run smoke:legacy # imports a v0.2 index into SQLite, relaunches and verifies
 npm run site:smoke # builds the site, previews it, tests demo interactions
 npm run benchmark:library -- --counts 500,2000  # synthetic scan benchmark
 npm run benchmark:library -- --counts 2000 --engine incremental  # store-backed scanner
+npm run schema     # regenerate docs/schema/config.schema.json
 ```
 
 ## Screenshots
@@ -51,6 +52,10 @@ Date review:
 
 ![Date review](docs/screenshots/date-review.png)
 
+Settings:
+
+![Settings](docs/screenshots/settings.png)
+
 The library:
 
 ![ArtWrapped library](docs/screenshots/library.png)
@@ -61,6 +66,10 @@ The library:
 - **Real folder scanning** with EXIF, XMP, filename, folder, birthtime and mtime date candidates — each with a source and confidence.
 - **Copy-aware dating** — when creation time is later than modified time, the modified date wins; shared creation days are flagged as possible bulk copies.
 - **Date review and overrides** — inspect every candidate, set day/month/year, mark hidden or favourite, and preserve overrides across rescans.
+- **SQLite-backed library** with incremental rescans, utility-process scanning, 480 px thumbnails and on-demand previews.
+- **Paginated, virtualized library** — the renderer never receives the whole index; the show is built in the main process.
+- **Full settings surface** — library, photos, dating priority, show, scenes, copy, playback, look, per-root sketchbook overrides and advanced JSON, with re-scan impact prompts.
+- **Profile import/export** — config plus date overrides in one validated file; config-only and overrides-only exports; generated JSON Schema for editor autocomplete.
 - **Bulk copy repair** — detect pieces sharing a creation day and spread them by modified time.
 - **Sketchbook photo setting** (`capture-date` / `include, use file dates` / `exclude`), camera detection and a per-folder override in config.
 - **Copy detection** (old explicit date, recent filesystem time) and **exact duplicate removal**.

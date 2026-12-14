@@ -4,10 +4,16 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import sharp from 'sharp';
 import {
+  createOverridesFile,
+  createProfile,
+  configScanImpact,
   defaultConfig,
   mergeConfig,
   parseConfig,
+  parseProfile,
+  profileSummary,
   serializeConfig,
+  CONFIG_SCHEMA_URL,
   type AppConfig,
 } from '@artwrapped/config';
 import type { Artwork, LibraryIndex } from '@artwrapped/core';
@@ -32,6 +38,8 @@ import {
 import type {
   Bootstrap,
   OverrideUpdate,
+  ProfileExportMode,
+  ProfileImportResult,
   ScanProgress,
   ScanRequest,
 } from '../shared/ipc';
@@ -758,11 +766,111 @@ function registerIpc(): void {
     }
   });
 
-  ipcMain.handle('config:save', async (_event, patch: unknown): Promise<AppConfig> => {
-    config = parseConfig(mergeConfig(config, patch));
+  ipcMain.handle('config:save', async (_event, patch: unknown) => {
+    const previous = config;
+    const next = parseConfig(mergeConfig(config, patch));
+    config = next;
     await persistConfig();
     libraryRevision += 1;
-    return config;
+    return { config, impact: configScanImpact(previous, next) };
+  });
+
+  ipcMain.handle(
+    'config:export',
+    async (_event, mode: ProfileExportMode = 'profile'): Promise<string | null> => {
+      const selected = mode === 'config' || mode === 'overrides' ? mode : 'profile';
+      const fileNames = {
+        profile: 'artwrapped-profile.json',
+        config: 'artwrapped-config.json',
+        overrides: 'artwrapped-overrides.json',
+      };
+      const titles = {
+        profile: 'Export ArtWrapped profile',
+        config: 'Export ArtWrapped config',
+        overrides: 'Export ArtWrapped date overrides',
+      };
+      const result = await dialog.showSaveDialog({
+        title: titles[selected],
+        defaultPath: fileNames[selected],
+        filters: [{ name: 'JSON', extensions: ['json'] }],
+      });
+      if (result.canceled || !result.filePath) return null;
+      const payload =
+        selected === 'config'
+          ? { $schema: CONFIG_SCHEMA_URL, ...config }
+          : selected === 'overrides'
+            ? createOverridesFile(overrides)
+            : createProfile(config, overrides);
+      await fs.writeFile(result.filePath, `${JSON.stringify(payload, null, 2)}\n`, 'utf8');
+      return result.filePath;
+    },
+  );
+
+  ipcMain.handle('config:import', async (): Promise<ProfileImportResult | null> => {
+    const result = await dialog.showOpenDialog({
+      title: 'Import ArtWrapped profile',
+      filters: [{ name: 'ArtWrapped profile', extensions: ['json'] }],
+      properties: ['openFile'],
+    });
+    const filePath = result.filePaths[0];
+    if (result.canceled || !filePath) return null;
+    const raw = await fs.readFile(filePath, 'utf8');
+    const profile = parseProfile(JSON.parse(raw) as unknown);
+
+    const missingRoots: string[] = [];
+    for (const root of profile.config.library.roots) {
+      try {
+        await fs.access(root.path);
+      } catch {
+        missingRoots.push(root.path);
+      }
+    }
+
+    const confirmation = await dialog.showMessageBox({
+      type: missingRoots.length > 0 ? 'warning' : 'question',
+      title: 'Import ArtWrapped profile',
+      message: 'Replace the current settings and date overrides?',
+      detail: profileSummary(profile, missingRoots),
+      buttons: ['Import', 'Cancel'],
+      defaultId: 0,
+      cancelId: 1,
+      noLink: true,
+    });
+    if (confirmation.response !== 0) return null;
+
+    const nextOverrides: Record<string, ArtworkOverride> = {};
+    for (const [key, value] of Object.entries(profile.overrides)) {
+      const sanitized = sanitizeOverride(value);
+      if (sanitized) nextOverrides[key] = sanitized;
+    }
+
+    const previousConfig = config;
+    const previousOverrides = overrides;
+    config = profile.config;
+    overrides = nextOverrides;
+    try {
+      await persistConfig();
+      await persistOverrides();
+    } catch (error) {
+      config = previousConfig;
+      overrides = previousOverrides;
+      await persistConfig().catch(() => undefined);
+      await persistOverrides().catch(() => undefined);
+      throw error;
+    }
+
+    try {
+      libraryStore?.syncOverrides(overrides);
+    } catch (error) {
+      console.warn('[store] could not mirror imported overrides:', error);
+    }
+    setLibraryIndex(rawLibraryIndex);
+    libraryRevision += 1;
+    return {
+      config,
+      snapshot: currentSnapshot(),
+      missingRoots,
+    };
   });
 
   ipcMain.handle('overrides:update', async (_event, update: OverrideUpdate) => {
