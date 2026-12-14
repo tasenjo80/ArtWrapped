@@ -123,7 +123,7 @@ v0.1 through v0.3 ship with **no network features**. v0.4.0 adds opt-out update 
   - CI: typecheck, tests, build, site build, smoke.
   - Release workflow on tags: build Windows artifacts, checksums, attach to GitHub Release.
   - Pages workflow for the site.
-- Download CTA points to the latest release. Publish a static `latest.json` for the future update checker.
+- Download CTA points to the latest release. Update checks later use the GitHub Releases API.
 - Document unsigned-build SmartScreen warning; code signing deferred.
 
 **Done when:** a clean Windows machine can download, install (or run portable), choose the demo folder, and finish a show.
@@ -168,7 +168,7 @@ v0.1 through v0.3 ship with **no network features**. v0.4.0 adds opt-out update 
 - Four-step wizard: welcome, folder(s), sketchbook/theme/artist name, updates & privacy.
 - v0.3 upgrade gets a one-time network-choice sheet; no request before the choice.
 - Update checker:
-  - Static `latest.json` on the site or custom domain.
+  - GitHub Releases API (`releases/latest` for stable, a releases page for beta).
   - Startup + 24 h check, manual "Check now", non-blocking notice, link to release.
   - Never downloads/installs silently; opt-out and `offlineMode` stop all requests.
 - In-app Network activity panel listing update requests and response summaries.
@@ -176,7 +176,7 @@ v0.1 through v0.3 ship with **no network features**. v0.4.0 adds opt-out update 
 - Update `docs/PRIVACY.md` and the site privacy page to match the update-only build.
 - Analytics is **shelved for v1.0**: opt-in, allowlisted and collector-backed. Backend options are in the plan.
 
-**Done when:** with updates off or offline mode, the app makes zero requests; with updates on, only `latest.json` is contacted and no telemetry code exists in the build.
+**Done when:** with updates off or offline mode, the app makes zero requests; with updates on, only the GitHub Releases API is contacted and no telemetry code exists in the build.
 
 ### Phase 7 — v1 polish (3–4 focused days)
 
@@ -273,7 +273,7 @@ v0.1 through v0.3 ship with **no network features**. v0.4.0 adds opt-out update 
 |---|---|
 | License | **MIT** — [LICENSE](../LICENSE) |
 | Repo | **https://github.com/tasenjo80/ArtWrapped** |
-| Site hosting | GitHub Pages project subpath: `https://tasenjo80.github.io/ArtWrapped/`; custom domain later |
+| Site hosting | GitHub Pages project subpath: `https://tasenjo80.github.io/ArtWrapped/`; custom domain available, not required for update checks |
 | Demo art | **Generated placeholders for now**; revisit curated art before v1.0 |
 | Windows signing | **Unsigned beta**; document the SmartScreen warning |
 | Platforms | Windows-first |
@@ -284,7 +284,7 @@ v0.1 through v0.3 ship with **no network features**. v0.4.0 adds opt-out update 
 1. **Beta network posture:** v0.1–v0.3 are offline-only. v0.4.0 adds opt-out update checks after a privacy choice; analytics is shelved for v1.0 and will be opt-in.
 2. **Beta testers:** identify 3–5 artists with real, messy folders.
 3. **Telemetry backend:** choose Cloudflare D1 or R2 before v1.0; options are in the v0.4 plan.
-4. **Custom domain:** the user has a Cloudflare-managed domain; confirm the hostname and whether the static site moves to it now.
+4. **Custom domain:** available through Cloudflare; not needed for v0.4 updates. Confirm only if the site or future telemetry should move to it.
 5. **macOS timing:** pull a Mac packaging spike forward after the Windows beta? Artists are heavily represented on Mac; iPad is a separate decision.
 
 ---

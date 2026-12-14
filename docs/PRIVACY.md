@@ -48,14 +48,15 @@ Anonymous telemetry is deferred to v1.0. When it ships it will be **opt-in**: of
 
 | | |
 |---|---|
-| **Endpoint** | `https://<project-site>/latest.json` (static file) |
+| **Endpoint** | Stable: `https://api.github.com/repos/tasenjo80/ArtWrapped/releases/latest`. Beta: `https://api.github.com/repos/tasenjo80/ArtWrapped/releases?per_page=20` |
 | **Frequency** | At startup, then at most once every 24 hours; manual "Check now" |
-| **Sent** | A standard HTTPS request. No install ID, version header, or machine details beyond normal HTTP. |
-| **Received** | Latest version, release notes URL, download URL |
+| **Sent** | A standard HTTPS request. No GitHub token, install ID, version header, or machine details beyond normal HTTP. |
+| **Received** | Latest release tag, release page URL and publication date |
 | **Behaviour** | Compares versions locally, shows a non-blocking notice, links to the release page. **Never downloads or installs silently.** |
 | **Opt-out** | Independent of telemetry |
+| **Rate limit** | GitHub allows 60 unauthenticated requests/hour per IP; the app checks at most daily and debounces manual checks. |
 
-The host can see your IP address, as with any web request. No cookies or identifiers are attached.
+GitHub can see your IP address, as with any web request. No cookies or identifiers are attached.
 
 ---
 
