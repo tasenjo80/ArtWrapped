@@ -4,12 +4,12 @@ ArtWrapped is local-first. Your artwork, metadata, library structure, generated 
 
 There are exactly **two** network features:
 
-1. **Update checks**
-2. **Anonymous telemetry**
+1. **Update checks** — shipping in v0.4.0.
+2. **Anonymous telemetry** — deferred to v1.0 and opt-in.
 
-Both are offered during first-run setup, with a one-click opt-out once that wizard ships. Both can be disabled later in Settings → Privacy. Nothing is sent before setup is completed.
+Update checks are offered during the v0.4.0 setup wizard and can be disabled there or later in Settings → Privacy. Nothing is sent before that choice is completed. Anonymous telemetry is not built into v0.4; when it ships in v1.0 it will be off by default, explicitly opt-in and independently switchable.
 
-**Prototype default:** telemetry is **off** (`network.telemetry: false`) until the setup screen exists; no telemetry client is built yet in v0.3.
+**Current default:** update checks are preselected but gated by the setup choice; telemetry is **off** (`network.telemetry: false`) and has no client in v0.4.
 
 ---
 
@@ -28,18 +28,19 @@ Telemetry never includes artwork data or anything that could reconstruct your li
 
 ## 2. First-run choice
 
-The setup wizard will show:
+The v0.4.0 setup wizard shows:
 
-- **Check for updates** — notify me when a new version is available.
-- **Send anonymous usage data** — help improve ArtWrapped.
+- **Check for updates** — notify me when a new version is available. Preselected, but no request is made until the step is finished.
 
-In the prototype, telemetry is not built and defaults to off. When the setup screen ships, both will be presented there and can be switched off before setup finishes. Turning telemetry off:
+Users upgrading from v0.3 see the same choice once before any request is made.
 
-- stops the client immediately,
-- deletes any queued, unsent events,
-- and does not affect any other feature.
+Anonymous telemetry is deferred to v1.0. When it ships it will be **opt-in**: off by default, with a separate toggle and no queue until it is enabled. Turning telemetry off will:
 
-`network.offlineMode` (advanced config) hard-disables both clients. Blocking the endpoints at a firewall is also safe: the app remains fully functional.
+- stop the client immediately,
+- delete any queued, unsent events,
+- and not affect any other feature.
+
+`network.offlineMode` (advanced config) hard-disables update checks now and will hard-disable telemetry too. Blocking the endpoints at a firewall is also safe: the app remains fully functional.
 
 ---
 
@@ -58,7 +59,9 @@ The host can see your IP address, as with any web request. No cookies or identif
 
 ---
 
-## 4. Anonymous telemetry
+## 4. Anonymous telemetry (planned for v1.0)
+
+Telemetry is **not built into v0.4**. This section defines the contract for v1.0.
 
 ### Why
 
@@ -66,7 +69,7 @@ To learn which features are used, which platforms and formats break, and where t
 
 ### Install ID
 
-A random UUID generated on first run, stored locally. It is **not** derived from hardware, your OS, or any personal information. "Clear telemetry data" rotates it.
+A random UUID generated only after the user opts in, stored locally. It is **not** derived from hardware, your OS, or any personal information. "Clear telemetry data" rotates it.
 
 ### What is sent
 
@@ -135,7 +138,7 @@ A random UUID generated on first run, stored locally. It is **not** derived from
 
 ## 6. Verifying these claims
 
-- Inspect Settings → Privacy → **Network activity**: every endpoint and the last payload sent.
+- Inspect Settings → Privacy → **Network activity**: every endpoint and the last payload sent. In v0.4.0 this shows update checks; it will include telemetry when the opt-in client ships.
 - Read the telemetry client and collector code in the public repository.
 - Run the app with networking disabled — every feature still works.
 - Use a proxy or firewall and confirm only the two documented endpoints are contacted.
