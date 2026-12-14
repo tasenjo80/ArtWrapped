@@ -24,6 +24,8 @@ jobs:
       - run: npm run schema
       - run: git diff --exit-code -- docs/schema/config.schema.json
       - run: npm run build
+      - run: npm run smoke:onboarding
+      - run: npm run smoke:network
       - run: npm run build:site
       - run: node node_modules/playwright/cli.js install chromium
       - run: node scripts/site-smoke.mjs

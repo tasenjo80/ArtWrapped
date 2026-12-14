@@ -9,6 +9,13 @@ import type {
   ScanProgress,
   ScanRequest,
 } from '../shared/ipc';
+import type {
+  NetworkActivityEntry,
+  NetworkOnboardingChoice,
+  NetworkStatus,
+  UpdateCheckResult,
+  UpdateInfo,
+} from '../shared/network';
 import type { AppConfig } from '@artwrapped/config';
 import type {
   Artwork,
@@ -49,6 +56,14 @@ const api: ArtwrappedApi = {
     ipcRenderer.invoke('overrides:update', update) as Promise<LibrarySnapshot>,
   saveOverrides: (updates: OverrideUpdate[]) =>
     ipcRenderer.invoke('overrides:update-many', updates) as Promise<LibrarySnapshot>,
+  getNetworkStatus: () =>
+    ipcRenderer.invoke('network:status') as Promise<NetworkStatus>,
+  checkForUpdates: () =>
+    ipcRenderer.invoke('network:check') as Promise<UpdateCheckResult>,
+  getNetworkActivity: () =>
+    ipcRenderer.invoke('network:activity') as Promise<NetworkActivityEntry[]>,
+  completeNetworkOnboarding: (choice: NetworkOnboardingChoice) =>
+    ipcRenderer.invoke('network:complete-onboarding', choice) as Promise<NetworkStatus>,
   imageUrl: (artworkId: string, variant: 'thumb' | 'full') =>
     `artwrapped://${variant === 'thumb' ? 'thumb' : 'art'}/${encodeURIComponent(artworkId)}`,
   onScanProgress: (listener: (progress: ScanProgress) => void) => {
@@ -57,6 +72,13 @@ const api: ArtwrappedApi = {
     };
     ipcRenderer.on('scan:progress', handler);
     return () => ipcRenderer.removeListener('scan:progress', handler);
+  },
+  onUpdateAvailable: (listener: (update: UpdateInfo) => void) => {
+    const handler = (_event: Electron.IpcRendererEvent, update: UpdateInfo) => {
+      listener(update);
+    };
+    ipcRenderer.on('network:update-available', handler);
+    return () => ipcRenderer.removeListener('network:update-available', handler);
   },
   openExternal: (url: string) => ipcRenderer.invoke('app:openExternal', url) as Promise<void>,
 };

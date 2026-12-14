@@ -10,12 +10,29 @@ import type {
   Show,
 } from '@artwrapped/core';
 import type { ScanProgress } from '@artwrapped/scanner';
+import type {
+  NetworkActivityEntry,
+  NetworkOnboardingChoice,
+  NetworkStatus,
+  UpdateCheckResult,
+  UpdateInfo,
+} from './network';
 
 export type { ScanPhase, ScanProgress } from '@artwrapped/scanner';
+export type {
+  NetworkActivityEntry,
+  NetworkOnboardingChoice,
+  NetworkStatus,
+  UpdateChannel,
+  UpdateCheckResult,
+  UpdateCheckStatus,
+  UpdateInfo,
+} from './network';
 
 export interface Bootstrap {
   config: AppConfig;
   snapshot: LibrarySnapshot | null;
+  network: NetworkStatus;
   appVersion: string;
   platform: string;
   dataDir: string;
@@ -62,7 +79,14 @@ export interface ArtwrappedApi {
   buildShow(year: number | 'latest'): Promise<Show | null>;
   saveOverride(update: OverrideUpdate): Promise<LibrarySnapshot>;
   saveOverrides(updates: OverrideUpdate[]): Promise<LibrarySnapshot>;
+  getNetworkStatus(): Promise<NetworkStatus>;
+  checkForUpdates(): Promise<UpdateCheckResult>;
+  getNetworkActivity(): Promise<NetworkActivityEntry[]>;
+  completeNetworkOnboarding(
+    choice: NetworkOnboardingChoice,
+  ): Promise<NetworkStatus>;
   imageUrl(artworkId: string, variant: 'thumb' | 'full'): string;
   onScanProgress(listener: (progress: ScanProgress) => void): () => void;
+  onUpdateAvailable(listener: (update: UpdateInfo) => void): () => void;
   openExternal(url: string): Promise<void>;
 }

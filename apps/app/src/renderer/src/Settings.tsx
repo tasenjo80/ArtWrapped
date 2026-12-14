@@ -11,9 +11,14 @@ import {
 } from '@artwrapped/config';
 import type {
   ConfigImpact,
+  NetworkActivityEntry,
+  NetworkStatus,
   ProfileExportMode,
   ProfileImportResult,
 } from '../../shared/ipc';
+
+const PRIVACY_URL =
+  'https://github.com/tasenjo80/ArtWrapped/blob/main/docs/PRIVACY.md';
 
 type Section =
   | 'library'
@@ -24,6 +29,7 @@ type Section =
   | 'copy'
   | 'playback'
   | 'look'
+  | 'privacy'
   | 'advanced';
 
 const SECTIONS: Array<{ id: Section; label: string }> = [
@@ -35,6 +41,7 @@ const SECTIONS: Array<{ id: Section; label: string }> = [
   { id: 'copy', label: 'Copy' },
   { id: 'playback', label: 'Playback' },
   { id: 'look', label: 'Look' },
+  { id: 'privacy', label: 'Privacy' },
   { id: 'advanced', label: 'Advanced' },
 ];
 
@@ -77,6 +84,18 @@ function fromLines(value: string): string[] {
     .split('\n')
     .map((entry) => entry.trim())
     .filter(Boolean);
+}
+
+function timeLabel(value: string | null): string {
+  if (!value) return 'Never';
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? 'Unknown' : date.toLocaleString();
+}
+
+function activityLabel(entry: NetworkActivityEntry): string {
+  if (entry.error) return entry.error;
+  if (entry.summary) return entry.summary;
+  return entry.status ? `HTTP ${entry.status}` : 'Request completed';
 }
 
 function Setting({
@@ -271,8 +290,11 @@ function SelectField<T extends string | number>({
 interface SettingsProps {
   config: AppConfig;
   snapshot: LibrarySnapshot | null;
+  network: NetworkStatus;
   onClose: () => void;
   onRescan: () => void;
+  onRunSetup: () => void;
+  onNetworkChanged: (status: NetworkStatus) => void;
   onSaved: (
     config: AppConfig,
     snapshot: LibrarySnapshot | null,
@@ -284,8 +306,11 @@ interface SettingsProps {
 export function Settings({
   config,
   snapshot,
+  network,
   onClose,
   onRescan,
+  onRunSetup,
+  onNetworkChanged,
   onSaved,
   onImported,
 }: SettingsProps): ReactNode {
@@ -294,8 +319,10 @@ export function Settings({
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [networkBusy, setNetworkBusy] = useState(false);
   const [needsScan, setNeedsScan] = useState(false);
   const [advanced, setAdvanced] = useState('');
+  const [activity, setActivity] = useState<NetworkActivityEntry[]>([]);
 
   useEffect(() => {
     setDraft(config);
@@ -315,6 +342,30 @@ export function Settings({
     };
   }, [onClose]);
 
+  useEffect(() => {
+    if (section !== 'privacy') return;
+    let active = true;
+    void window.artwrapped
+      .getNetworkActivity()
+      .then((entries) => {
+        if (active) setActivity(entries);
+      })
+      .catch((loadError: unknown) => {
+        if (active) {
+          setError(loadError instanceof Error ? loadError.message : String(loadError));
+        }
+      });
+    void window.artwrapped
+      .getNetworkStatus()
+      .then((status) => {
+        if (active) onNetworkChanged(status);
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, [section, onNetworkChanged]);
+
   const dirty = JSON.stringify(draft) !== JSON.stringify(config);
 
   function update(path: string[], value: unknown): void {
@@ -328,9 +379,11 @@ export function Settings({
     try {
       const result = await window.artwrapped.saveConfig(draft);
       const nextSnapshot = await window.artwrapped.getSnapshot();
+      const nextNetwork = await window.artwrapped.getNetworkStatus();
       setDraft(result.config);
       setAdvanced(`${JSON.stringify(result.config, null, 2)}\n`);
       onSaved(result.config, nextSnapshot, result.impact);
+      onNetworkChanged(nextNetwork);
       setNeedsScan(result.impact === 'scan');
       setNotice(
         result.impact === 'scan'
@@ -344,6 +397,32 @@ export function Settings({
     }
   }
 
+  async function checkNow(): Promise<void> {
+    setNetworkBusy(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const result = await window.artwrapped.checkForUpdates();
+      if (result.status === 'update' && result.update) {
+        setNotice(`ArtWrapped ${result.update.version} is available.`);
+      } else if (result.status === 'current') {
+        setNotice('ArtWrapped is up to date.');
+      } else if (result.status === 'error') {
+        setNotice(result.error ?? 'Could not check for updates.');
+      } else {
+        setNotice('Update check skipped.');
+      }
+      const nextNetwork = await window.artwrapped.getNetworkStatus();
+      onNetworkChanged(nextNetwork);
+      setActivity(await window.artwrapped.getNetworkActivity());
+    } catch (checkError) {
+      setError(
+        checkError instanceof Error ? checkError.message : String(checkError),
+      );
+    } finally {
+      setNetworkBusy(false);
+    }
+  }
   async function addRoot(): Promise<void> {
     setError(null);
     try {
@@ -413,7 +492,7 @@ export function Settings({
 
   function resetDraft(): void {
     const accepted = window.confirm(
-      'Reset settings to defaults? Library folders and date overrides are kept.',
+      'Reset settings to defaults? Library folders, network choices and date overrides are kept.',
     );
     if (!accepted) return;
     const next: AppConfig = {
@@ -422,6 +501,7 @@ export function Settings({
         ...defaultConfig.library,
         roots: draft.library.roots,
       },
+      network: draft.network,
     };
     setDraft(next);
     setAdvanced(`${JSON.stringify(next, null, 2)}\n`);
@@ -999,8 +1079,120 @@ export function Settings({
                   settings; a visual theme editor follows later.
                 </p>
                 <p className="settings-note">
-                  Audio and network clients are not active in this build, so those settings stay
-                  out of this screen.
+                  Audio is not active in this build. Update controls live in Privacy.
+                </p>
+              </section>
+            )}
+
+            {section === 'privacy' && (
+              <section className="settings-section">
+                <h3>Privacy</h3>
+                <p className="settings-note">
+                  Update checks are the only network feature in this release. They ask
+                  GitHub whether a newer version exists. No artwork, file paths, usage
+                  data or install ID is sent.
+                </p>
+
+                <div className="settings-toggles">
+                  <Toggle
+                    label="Check for updates"
+                    help="At most once a day. Nothing is downloaded or installed automatically."
+                    checked={draft.network.checkForUpdates}
+                    onChange={(value) =>
+                      update(['network', 'checkForUpdates'], value)
+                    }
+                  />
+                  <Toggle
+                    label="Offline mode"
+                    help="Hard-disables every network request. The app stays fully usable."
+                    checked={draft.network.offlineMode}
+                    onChange={(value) => update(['network', 'offlineMode'], value)}
+                  />
+                </div>
+
+                <div className="settings-grid">
+                  <SelectField
+                    label="Update channel"
+                    value={draft.network.updateChannel}
+                    options={[
+                      { value: 'stable', label: 'Stable releases' },
+                      { value: 'beta', label: 'Include prereleases' },
+                    ]}
+                    onChange={(value) => update(['network', 'updateChannel'], value)}
+                  />
+                  <Setting label="Last check">
+                    <span className="settings-readonly">
+                      {timeLabel(network.lastUpdateCheckAt)}
+                    </span>
+                  </Setting>
+                </div>
+
+                <div className="settings-actions">
+                  <button
+                    type="button"
+                    className="ghost-button"
+                    disabled={
+                      networkBusy ||
+                      busy ||
+                      dirty ||
+                      config.network.offlineMode ||
+                      !config.network.checkForUpdates
+                    }
+                    onClick={() => void checkNow()}
+                  >
+                    {networkBusy ? 'Checking…' : 'Check now'}
+                  </button>
+                  <button
+                    type="button"
+                    className="ghost-button"
+                    onClick={() => void window.artwrapped.openExternal(PRIVACY_URL)}
+                  >
+                    Privacy policy
+                  </button>
+                  <button type="button" className="ghost-button" onClick={onRunSetup}>
+                    Run setup again
+                  </button>
+                </div>
+                {dirty && (
+                  <p className="settings-note">Save changes before checking.</p>
+                )}
+
+                <h4>Network activity</h4>
+                <p className="settings-note">
+                  The last 50 requests, stored locally. Only outbound update checks
+                  appear in this release.
+                </p>
+                {activity.length === 0 ? (
+                  <div className="network-empty">No network requests yet.</div>
+                ) : (
+                  <div className="network-activity">
+                    {activity.map((entry, index) => (
+                      <div
+                        className="network-entry"
+                        key={`${entry.at}-${entry.url}-${index}`}
+                      >
+                        <div className="network-entry-head">
+                          <span>{timeLabel(entry.at)}</span>
+                          <span>{entry.method}</span>
+                          <span>{entry.status ?? '—'}</span>
+                          <span>{entry.durationMs} ms</span>
+                        </div>
+                        <div className="network-entry-url" title={entry.url}>
+                          {entry.url}
+                        </div>
+                        <div
+                          className={`network-entry-summary${entry.error ? ' is-error' : ''}`}
+                        >
+                          {activityLabel(entry)}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                <p className="settings-note">
+                  Anonymous telemetry is deferred to v1.0 and is not built into this
+                  release.
                 </p>
               </section>
             )}

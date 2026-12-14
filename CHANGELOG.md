@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.4.0 — 2026-12-14
+
+Onboarding, privacy and opt-out update checks.
+
+### Setup
+- Add a four-step first-run wizard: welcome, library folder, sketchbook/theme/artist name, updates and privacy.
+- Show a one-time network-choice sheet to existing v0.3 libraries; nothing is requested until the choice is finished.
+- Add a new empty-library path so the wizard can start without a phantom snapshot.
+
+### Updates and privacy
+- Add opt-out update checks against the GitHub Releases API: stable/beta channels, a once-a-day startup check, a debounced manual check and a non-blocking release notice.
+- Add Settings → Privacy with update controls, offline mode, last-check time, a local network activity log and “Run setup again”.
+- Preserve local network choices on profile import, and keep them through Settings reset.
+- Block renderer HTTP(S) traffic and tighten the production CSP; all network calls stay in the main process.
+- Anonymous analytics is deferred to v1.0 and is not built into this release.
+
+### Verification
+- Add unit tests for GitHub release parsing, version comparison and channel endpoints.
+- Add onboarding and local-network Electron smoke tests: updates off means zero requests; updates on makes one documented request; manual check and the activity panel work.
+- Update the README, site copy, privacy policy and release workflow for 0.4.0.
+
 ## 0.3.0 — 2026-12-14
 
 Real libraries and settings.

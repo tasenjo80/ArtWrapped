@@ -143,7 +143,7 @@ A random UUID generated only after the user opts in, stored locally. It is **not
 - Read the telemetry client and collector code in the public repository.
 - Run the app with networking disabled — every feature still works.
 - Use a proxy or firewall and confirm only the two documented endpoints are contacted.
-- The CI pipeline allowlists those endpoints and runs an E2E test asserting zero requests when both options are off.
+- CI runs a local-network smoke test proving zero requests when update checks are off or offline mode is on, and only the documented GitHub endpoint when they are on.
 
 ---
 

@@ -1,4 +1,14 @@
-import { app, BrowserWindow, dialog, ipcMain, net, protocol, shell, utilityProcess } from 'electron';
+import {
+  app,
+  BrowserWindow,
+  dialog,
+  ipcMain,
+  net,
+  protocol,
+  session,
+  shell,
+  utilityProcess,
+} from 'electron';
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -43,6 +53,13 @@ import type {
   ScanProgress,
   ScanRequest,
 } from '../shared/ipc';
+import type {
+  NetworkActivityEntry,
+  NetworkOnboardingChoice,
+  NetworkStatus,
+  UpdateInfo,
+} from '../shared/network';
+import { NetworkService } from './network';
 import {
   scanLibrary,
   scanLibraryIncremental,
@@ -73,6 +90,7 @@ let libraryStore: LibraryStore | null = null;
 let activeScan: { cancel: () => void } | null = null;
 let libraryRevision = 0;
 let artworkById = new Map<string, Artwork>();
+let network: NetworkService | null = null;
 
 function configPath(): string {
   return path.join(dataDir, 'config.json');
@@ -204,8 +222,64 @@ function fallbackSnapshot(): LibrarySnapshot | null {
 }
 
 function currentSnapshot(): LibrarySnapshot | null {
-  if (libraryStore) return libraryStore.getSnapshot(libraryRevision);
+  if (libraryStore) {
+    const snapshot = libraryStore.getSnapshot(libraryRevision);
+    return snapshot.rootPaths.length > 0 ? snapshot : null;
+  }
   return fallbackSnapshot();
+}
+
+function networkStatus(): NetworkStatus {
+  return (
+    network?.status() ?? {
+      onboardingComplete: false,
+      checkForUpdates: config.network.checkForUpdates,
+      offlineMode: config.network.offlineMode,
+      updateChannel: config.network.updateChannel,
+      lastUpdateCheckAt: null,
+      activityCount: 0,
+    }
+  );
+}
+
+function broadcastUpdate(update: UpdateInfo): void {
+  for (const window of BrowserWindow.getAllWindows()) {
+    if (!window.isDestroyed()) {
+      window.webContents.send('network:update-available', update);
+    }
+  }
+}
+
+function registerRendererNetworkGuard(): void {
+  session.defaultSession.webRequest.onBeforeRequest((details, callback) => {
+    if (typeof details.webContentsId !== 'number') {
+      callback({});
+      return;
+    }
+    try {
+      const url = new URL(details.url);
+      if (
+        url.protocol === 'file:' ||
+        url.protocol === 'artwrapped:' ||
+        url.protocol === 'data:' ||
+        url.protocol === 'blob:' ||
+        url.protocol === 'devtools:'
+      ) {
+        callback({});
+        return;
+      }
+      if (
+        process.env.ELECTRON_RENDERER_URL &&
+        (url.hostname === 'localhost' || url.hostname === '127.0.0.1')
+      ) {
+        callback({});
+        return;
+      }
+    } catch {
+      // Malformed renderer URLs are blocked below.
+    }
+    callback({ cancel: true });
+  });
 }
 
 function showForYear(year: number | 'latest'): Show | null {
@@ -652,6 +726,7 @@ function registerIpc(): void {
   ipcMain.handle('app:bootstrap', (): Bootstrap => ({
     config,
     snapshot: currentSnapshot(),
+    network: networkStatus(),
     appVersion: app.getVersion(),
     platform: process.platform,
     dataDir,
@@ -686,6 +761,8 @@ function registerIpc(): void {
   );
 
   ipcMain.handle('library:choose', async (): Promise<string | null> => {
+    const testFolder = !app.isPackaged ? process.env.ARTWRAPPED_TEST_FOLDER : undefined;
+    if (testFolder) return path.resolve(testFolder);
     const result = await dialog.showOpenDialog({
       title: 'Choose a folder of artwork',
       defaultPath: config.library.roots[0]?.path,
@@ -772,6 +849,7 @@ function registerIpc(): void {
     config = next;
     await persistConfig();
     libraryRevision += 1;
+    network?.applyConfig(next);
     return { config, impact: configScanImpact(previous, next) };
   });
 
@@ -846,7 +924,10 @@ function registerIpc(): void {
 
     const previousConfig = config;
     const previousOverrides = overrides;
-    config = profile.config;
+    const importedConfig = parseConfig(
+      mergeConfig(profile.config, { network: config.network }),
+    );
+    config = importedConfig;
     overrides = nextOverrides;
     try {
       await persistConfig();
@@ -864,6 +945,7 @@ function registerIpc(): void {
     } catch (error) {
       console.warn('[store] could not mirror imported overrides:', error);
     }
+    network?.applyConfig(config);
     setLibraryIndex(rawLibraryIndex);
     libraryRevision += 1;
     return {
@@ -884,6 +966,34 @@ function registerIpc(): void {
     if (!next) throw new Error('Scan a library before editing dates.');
     return currentSnapshot() as LibrarySnapshot;
   });
+
+  ipcMain.handle('network:status', (): NetworkStatus => networkStatus());
+
+  ipcMain.handle('network:check', () => {
+    if (!network) throw new Error('Network service is not ready.');
+    return network.checkForUpdates(true);
+  });
+
+  ipcMain.handle('network:activity', (): NetworkActivityEntry[] =>
+    network?.activity() ?? [],
+  );
+
+  ipcMain.handle(
+    'network:complete-onboarding',
+    async (_event, choice: NetworkOnboardingChoice): Promise<NetworkStatus> => {
+      if (!network) throw new Error('Network service is not ready.');
+      const checkForUpdates = Boolean(choice?.checkForUpdates);
+      const next = parseConfig(
+        mergeConfig(config, { network: { checkForUpdates } }),
+      );
+      config = next;
+      await persistConfig();
+      libraryRevision += 1;
+      await network.completeOnboarding();
+      network.applyConfig(config);
+      return networkStatus();
+    },
+  );
 
   ipcMain.handle('app:openExternal', async (_event, url: string): Promise<void> => {
     const parsed = new URL(url);
@@ -947,10 +1057,15 @@ if (!gotLock) {
     app.setName('ArtWrapped');
     await loadState();
     await loadDemoRoot();
+    network = new NetworkService(dataDir, broadcastUpdate);
+    await network.init();
+    network.applyConfig(config);
     void trimPreviewCache();
     registerProtocol();
+    registerRendererNetworkGuard();
     registerIpc();
     createWindow();
+    network.start();
 
     app.on('activate', () => {
       if (BrowserWindow.getAllWindows().length === 0) createWindow();
@@ -963,6 +1078,7 @@ if (!gotLock) {
 
   app.on('will-quit', () => {
     activeScan?.cancel();
+    network?.stop();
     libraryStore?.close();
     libraryStore = null;
   });

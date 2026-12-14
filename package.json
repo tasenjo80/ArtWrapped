@@ -1,6 +1,6 @@
 {
   "name": "artwrapped",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "private": true,
   "type": "module",
   "description": "A local-first Spotify Wrapped for artists",
@@ -34,6 +34,8 @@
     "build:site": "npm run demo:bundle && npm run build --workspace @artwrapped/site",
     "site:smoke": "npm run build:site && node scripts/site-smoke.mjs",
     "smoke": "npm run build && node scripts/smoke.mjs",
+    "smoke:onboarding": "npm run build && node scripts/onboarding-smoke.mjs",
+    "smoke:network": "npm run build && node scripts/network-smoke.mjs",
     "smoke:legacy": "npm run build && tsx scripts/legacy-store-smoke.ts"
   },
   "devDependencies": {

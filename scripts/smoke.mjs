@@ -36,6 +36,14 @@ try {
   });
 
   await page.waitForSelector('.library-title', { timeout: 60_000 });
+  const consent = page.locator('.onboarding-overlay');
+  if ((await consent.count()) > 0) {
+    await page.screenshot({ path: path.join(outputDir, '00-network-choice.png') });
+    const updateCheck = page.locator('.onboarding-choice input');
+    if (await updateCheck.isChecked()) await updateCheck.uncheck();
+    await page.getByRole('button', { name: 'Done' }).click();
+    await consent.waitFor({ state: 'detached', timeout: 10_000 });
+  }
   await page.waitForTimeout(1200);
   const db = await stat(path.join(dataDir, 'library.sqlite'));
   console.log(`LIBRARY DB: ${db.size} bytes`);
@@ -75,6 +83,14 @@ try {
   await page.screenshot({ path: path.join(outputDir, '10-settings-library.png') });
   const settingsText = await page.locator('.settings-content').innerText();
   console.log(`SETTINGS: ${settingsText.split('\n').slice(0, 4).join(' / ')}`);
+
+  await page.getByRole('button', { name: 'Privacy', exact: true }).click();
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: path.join(outputDir, '10b-settings-privacy.png') });
+  const privacyText = await page.locator('.settings-content').innerText();
+  console.log(
+    `SETTINGS PRIVACY: ${privacyText.includes('No network requests yet') ? 'zero requests' : 'activity present'}`,
+  );
 
   await page.getByRole('button', { name: 'Copy', exact: true }).click();
   const artistField = page

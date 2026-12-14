@@ -13,17 +13,22 @@ import {
   builtInThemes,
   resolveTheme,
   type AppConfig,
+  type DeepPartial,
 } from '@artwrapped/config';
 import { Player, type PlayerSettings } from '@artwrapped/player';
 import type {
   Bootstrap,
   ConfigImpact,
+  NetworkOnboardingChoice,
+  NetworkStatus,
   OverrideUpdate,
   ProfileImportResult,
   ScanProgress,
+  UpdateInfo,
 } from '../../shared/ipc';
 import { DateReview } from './DateReview';
 import { LibraryGrid } from './LibraryGrid';
+import { Onboarding } from './Onboarding';
 import { Settings } from './Settings';
 
 const MAX_PIECE_OPTIONS = [
@@ -134,6 +139,12 @@ export default function App(): ReactNode {
   const [artistName, setArtistName] = useState('');
   const [reviewOpen, setReviewOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [network, setNetwork] = useState<NetworkStatus | null>(null);
+  const [onboardingMode, setOnboardingMode] = useState<
+    'wizard' | 'consent' | null
+  >(null);
+  const [onboardingBusy, setOnboardingBusy] = useState(false);
+  const [updateInfo, setUpdateInfo] = useState<UpdateInfo | null>(null);
 
   useEffect(() => {
     let mounted = true;
@@ -144,6 +155,14 @@ export default function App(): ReactNode {
         setBootstrap(data);
         setConfig(data.config);
         setSnapshot(data.snapshot);
+        setNetwork(data.network);
+        setOnboardingMode(
+          data.network.onboardingComplete
+            ? null
+            : data.snapshot
+              ? 'consent'
+              : 'wizard',
+        );
         setSelectedYear(data.config.show.year);
         setArtistName(data.config.copy.artistName);
       })
@@ -156,6 +175,14 @@ export default function App(): ReactNode {
   }, []);
 
   useEffect(() => window.artwrapped.onScanProgress(setProgress), []);
+  useEffect(
+    () =>
+      window.artwrapped.onUpdateAvailable((update) => {
+        setUpdateInfo(update);
+        void window.artwrapped.getNetworkStatus().then(setNetwork);
+      }),
+    [],
+  );
 
   const availableYears = snapshot?.years ?? [];
   const summary = snapshot?.summary ?? null;
@@ -230,6 +257,8 @@ export default function App(): ReactNode {
       setConfig(result.config);
       const freshSnapshot = await window.artwrapped.getSnapshot();
       if (freshSnapshot) setSnapshot(freshSnapshot);
+      const status = await window.artwrapped.getNetworkStatus();
+      setNetwork(status);
       setConfigRevision((value) => value + 1);
       await queryClient.invalidateQueries({ queryKey: ['show'] });
       if (result.impact === 'scan') {
@@ -238,6 +267,51 @@ export default function App(): ReactNode {
     } catch (saveError) {
       setError(errorText(saveError));
     }
+  }
+
+  async function refreshNetwork(): Promise<NetworkStatus> {
+    const status = await window.artwrapped.getNetworkStatus();
+    setNetwork(status);
+    return status;
+  }
+
+  async function handleOnboardingFinish(
+    patch: DeepPartial<AppConfig>,
+    choice: NetworkOnboardingChoice,
+  ): Promise<void> {
+    setOnboardingBusy(true);
+    setError(null);
+    try {
+      const result = await window.artwrapped.saveConfig({
+        ...patch,
+        network: { checkForUpdates: choice.checkForUpdates },
+      });
+      setConfig(result.config);
+      setArtistName(result.config.copy.artistName);
+      setSelectedYear(result.config.show.year);
+      const status = await window.artwrapped.completeNetworkOnboarding(choice);
+      setNetwork(status);
+      setOnboardingMode(null);
+      const freshSnapshot = await window.artwrapped.getSnapshot();
+      setSnapshot(freshSnapshot);
+      setConfigRevision((value) => value + 1);
+      await queryClient.invalidateQueries();
+      setNotice(
+        choice.checkForUpdates
+          ? 'Setup complete. Update checks are on and can be changed in Settings → Privacy.'
+          : 'Setup complete. ArtWrapped will stay fully offline.',
+      );
+    } catch (finishError) {
+      setError(errorText(finishError));
+      throw finishError;
+    } finally {
+      setOnboardingBusy(false);
+    }
+  }
+
+  function runSetupAgain(): void {
+    setSettingsOpen(false);
+    setOnboardingMode('wizard');
   }
 
   async function handleSettingsSaved(
@@ -250,6 +324,7 @@ export default function App(): ReactNode {
     setArtistName(nextConfig.copy.artistName);
     setSelectedYear(nextConfig.show.year);
     setConfigRevision((value) => value + 1);
+    await refreshNetwork();
     await queryClient.invalidateQueries();
     if (impact === 'scan') {
       setNotice('Settings saved. Re-scan to apply library, photo or date changes.');
@@ -262,6 +337,7 @@ export default function App(): ReactNode {
     setArtistName(result.config.copy.artistName);
     setSelectedYear(result.config.show.year);
     setConfigRevision((value) => value + 1);
+    await refreshNetwork();
     await queryClient.invalidateQueries();
     setNotice(
       result.missingRoots.length > 0
@@ -306,6 +382,7 @@ export default function App(): ReactNode {
       const fresh = await window.artwrapped.bootstrap();
       setSnapshot(nextSnapshot);
       setConfig(fresh.config);
+      setNetwork(fresh.network);
       setBootstrap(fresh);
       await queryClient.invalidateQueries();
       setProgress(null);
@@ -414,6 +491,31 @@ export default function App(): ReactNode {
             <button type="button" onClick={() => setError(null)} aria-label="Dismiss error">
               ×
             </button>
+          </div>
+        )}
+
+        {updateInfo && (
+          <div className="update-banner" role="status">
+            <span>
+              ArtWrapped <strong>{updateInfo.version}</strong> is available.
+            </span>
+            <span className="update-banner-actions">
+              <button
+                type="button"
+                className="ghost-button"
+                onClick={() => void window.artwrapped.openExternal(updateInfo.url)}
+              >
+                View release
+              </button>
+              <button
+                type="button"
+                className="ghost-button"
+                onClick={() => setUpdateInfo(null)}
+                aria-label="Dismiss update notice"
+              >
+                Later
+              </button>
+            </span>
           </div>
         )}
 
@@ -677,12 +779,26 @@ export default function App(): ReactNode {
         />
       )}
 
-      {settingsOpen && config && (
+      {onboardingMode && config && network && (
+        <Onboarding
+          mode={onboardingMode}
+          config={config}
+          snapshot={snapshot}
+          busy={onboardingBusy || scanning}
+          onChooseFolder={chooseFolder}
+          onFinish={handleOnboardingFinish}
+        />
+      )}
+
+      {settingsOpen && config && network && (
         <Settings
           config={config}
           snapshot={snapshot}
+          network={network}
           onClose={() => setSettingsOpen(false)}
           onRescan={() => void runScan()}
+          onRunSetup={runSetupAgain}
+          onNetworkChanged={setNetwork}
           onSaved={(nextConfig, nextSnapshot, impact) =>
             void handleSettingsSaved(nextConfig, nextSnapshot, impact)
           }

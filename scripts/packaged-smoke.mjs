@@ -27,6 +27,13 @@ try {
     if (message.type() === 'error') errors.push(message.text());
   });
   await page.waitForSelector('.library-title', { timeout: 60_000 });
+  const consent = page.locator('.onboarding-overlay');
+  if ((await consent.count()) > 0) {
+    const updateCheck = page.locator('.onboarding-choice input');
+    if (await updateCheck.isChecked()) await updateCheck.uncheck();
+    await page.getByRole('button', { name: 'Done' }).click();
+    await consent.waitFor({ state: 'detached', timeout: 10_000 });
+  }
   const title = await page.locator('.library-title').innerText();
   console.log(`PACKAGED LIBRARY: ${title}`);
   const db = await stat(path.join(dataDir, 'library.sqlite'));

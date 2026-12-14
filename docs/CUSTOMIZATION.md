@@ -2,7 +2,7 @@
 
 Everything in ArtWrapped is driven by one versioned config. The UI edits it; you can also edit the JSON by hand or share partial configs as **recipes**.
 
-> **Prototype note:** the settings surface exposes the active config keys (Library, Photos, Dating, Show, Scenes, Copy, Playback, Look and Advanced JSON), including per-root sketchbook overrides. Audio and network keys stay in the schema but have no controls until their clients exist. Profiles export and import config plus date overrides as one validated JSON file.
+> **Current note:** the settings surface exposes the active config keys (Library, Photos, Dating, Show, Scenes, Copy, Playback, Look, Privacy and Advanced JSON), including per-root sketchbook overrides. Audio has no client yet. Profile import/export covers config plus date overrides, but network choices stay local to the machine.
 
 See [PLAN.md](../PLAN.md) for the product plan.
 
@@ -124,11 +124,11 @@ Merge rules: deep merge; arrays replace; `null` removes a key. Invalid values ne
   "theme": "studio-day",           // default; studio-day | gallery-paper | night-studio (old IDs alias)
 
   "network": {
-    "offlineMode": false,          // hard-disables both clients below
-    "checkForUpdates": true,       // opt-out; static latest.json
+    "offlineMode": false,          // hard-disables update checks
+    "checkForUpdates": true,       // opt-out; GitHub Releases API
     "updateChannel": "stable",
-    "telemetry": false,            // off until the setup wizard exists
-    "telemetryEndpoint": null      // override for forks/self-hosting
+    "telemetry": false,            // reserved; analytics deferred to v1.0
+    "telemetryEndpoint": null      // reserved for forks/self-hosting
   },
 
   "audio": {
@@ -272,16 +272,17 @@ Built-ins: **Studio Day** (default), Gallery Paper, Night Studio. Old IDs (`play
 
 | Key | Values | Default | Notes |
 |---|---|---|---|
-| `offlineMode` | bool | `false` | Master switch: disables update checks and telemetry entirely |
-| `checkForUpdates` | bool | `true` | Opt-out; fetches static `latest.json`, never auto-installs |
-| `updateChannel` | `stable` / `beta` | `stable` | Reserved for prerelease builds |
-| `telemetry` | bool | `false` | Off in the prototype; when first-run setup ships it becomes an opt-out choice. Anonymous events only — no paths, filenames, images, EXIF, or user text |
-| `telemetryEndpoint` | URL / `null` | `null` | Override for forks or self-hosting; `null` uses the official collector |
-| `telemetryInstallId` | UUID | auto | Generated locally; rotated by "Clear telemetry data" |
+| `offlineMode` | bool | `false` | Master switch: disables update checks entirely |
+| `checkForUpdates` | bool | `true` | Opt-out; queries the GitHub Releases API, never auto-installs |
+| `updateChannel` | `stable` / `beta` | `stable` | Stable uses the latest release; beta includes prereleases |
+| `telemetry` | bool | `false` | Reserved; analytics is deferred to v1.0 and is not built in v0.4 |
+| `telemetryEndpoint` | URL / `null` | `null` | Reserved for a future opt-in collector |
+| `telemetryInstallId` | UUID | auto | Not created in v0.4; a v1.0 opt-in concern |
 
-- The prototype defaults telemetry **off** and ships no client. When the first-run wizard exists, both toggles will be offered there with a one-click opt-out; nothing is sent until setup is complete.
-- Opting out stops the client immediately and deletes queued, unsent events.
-- Settings → Privacy → Network activity shows every endpoint and the last payload sent.
+- v0.4 offers the update choice in the setup wizard (or a one-time sheet for existing libraries). Nothing is requested before that choice.
+- Analytics is **not built** in v0.4. It is parked for v1.0, where it will be opt-in, allowlisted and collector-backed.
+- `offlineMode` stops update checks immediately and the app stays fully usable.
+- Settings → Privacy → Network activity shows every update endpoint and response summary.
 - Full field-by-field breakdown: [PRIVACY.md](./PRIVACY.md).
 
 ---
@@ -335,4 +336,4 @@ Params are applied last, never persisted, and produce a shareable link.
 - **Config only**: the full config, with `$schema` pointing at the generated schema.
 - **Overrides only** (`kind: "artwrapped-overrides"`, version 1): just the override map.
 
-Import accepts a full profile, validates it with Zod, shows a summary (artist, theme, folders, override count) and warns about missing roots before replacing both config and overrides. Missing folders stay in the config so they can be relocated later.
+Import accepts a full profile, validates it with Zod, shows a summary (artist, theme, folders, override count) and warns about missing roots before replacing config and overrides. Missing folders stay in the config so they can be relocated later. **Network choices are not imported**; the local machine keeps its own update/offline settings.

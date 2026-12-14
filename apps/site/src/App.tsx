@@ -665,10 +665,11 @@ export default function App(): ReactNode {
             </div>
             <div className="privacy-card">
               <span className="privacy-number">02</span>
-              <h3>Only two future network calls</h3>
+              <h3>Only one network call</h3>
               <p>
-                Update checks and anonymous telemetry — both opt-out at setup. The beta ships
-                fully offline, before either client exists.
+                Update checks ask GitHub whether a newer release exists — opt-out at
+                setup and never automatic installs. Anonymous telemetry is deferred to
+                v1.0 and is not built into this release.
               </p>
             </div>
             <div className="privacy-card">
@@ -694,13 +695,13 @@ export default function App(): ReactNode {
         <section className="download-section" id="download">
           <div className="download-card">
             <div>
-              <div className="site-meta">Windows, v0.3.0</div>
-              <h2>ArtWrapped 0.3 is here.</h2>
+              <div className="site-meta">Windows, v0.4.0</div>
+              <h2>ArtWrapped 0.4 is here.</h2>
               <p>
-                A faster library for real collections, plus full settings. SQLite indexing and
-                incremental rescans, 480 px thumbnails, paginated browsing, profile import/export
-                and advanced JSON — in an unsigned Windows installer and portable EXE. Expect a
-                SmartScreen warning. Point it at your own artwork; read-only, local, fully offline.
+                A four-step setup, a clearer privacy choice and opt-out update checks
+                against GitHub Releases. Your library still stays local, fully usable
+                offline, with no usage data collected in this release. Unsigned Windows
+                installer and portable EXE; expect a SmartScreen warning.
               </p>
             </div>
             <div className="download-actions">

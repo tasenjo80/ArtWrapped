@@ -23,6 +23,8 @@ jobs:
       - run: npm test
       - run: npm run schema
       - run: git diff --exit-code -- docs/schema/config.schema.json
+      - run: npm run smoke:onboarding
+      - run: npm run smoke:network
       - run: npm run package
       - run: node scripts/packaged-smoke.mjs
       - name: Write checksums
@@ -44,19 +46,19 @@ jobs:
           draft: false
           prerelease: false
           body: |
-            ArtWrapped 0.3.0 — Real libraries.
+            ArtWrapped 0.4.0 — Setup, privacy and updates.
 
-            A faster, sturdier foundation for large art libraries, plus the full settings surface.
+            A considered first-run setup and one transparent network feature.
 
-            - SQLite library index with incremental rescans: 2k cold 18.9 s / warm 255 ms; 5k cold 50 s / warm 638 ms.
-            - Utility-process scanning with cancel; 480 px thumbnails and on-demand previews cut thumbnail disk from 640 MB to 14.6 MB at 2k pieces.
-            - Paginated, virtualized library; date review detail on demand; show building moved into the main process.
-            - v0.2 index, overrides and 1600 px thumbnails migrate without loss; the first incremental rescan upgrades legacy thumbs.
-            - Full settings surface: library roots, photos, dating, show, scenes, copy, playback, look, per-root sketchbook policy, advanced JSON and reset.
-            - Profile import/export for config plus date overrides, with a summary and missing-root warnings; config-only and overrides-only exports; generated JSON Schema.
+            - Four-step setup: welcome, library folder, sketchbook/theme/artist name and a privacy choice.
+            - Existing libraries get a one-time network-choice sheet; nothing is requested before you finish it.
+            - Opt-out update checks against GitHub Releases, at most once a day, with a manual “Check now” and stable/beta channels.
+            - Update notices link to the release page. Nothing is ever downloaded or installed silently.
+            - Settings → Privacy includes offline mode and a local log of the last 50 network requests.
+            - No usage data or install ID is collected in this release; anonymous analytics is deferred to v1.0.
+            - Renderer HTTP(S) traffic is blocked and the production CSP is tightened.
 
             - Unsigned build: Windows SmartScreen will warn. Choose "More info" → "Run anyway" if you trust the source.
-            - Installer: `ArtWrapped-0.3.0-Setup.exe`
-            - Portable: `ArtWrapped-0.3.0-Portable.exe`
+            - Installer: `ArtWrapped-0.4.0-Setup.exe`
+            - Portable: `ArtWrapped-0.4.0-Portable.exe`
             - SHA-256 checksums: `SHA256SUMS.txt`
-            - Fully offline. No account, telemetry or update client in this build.

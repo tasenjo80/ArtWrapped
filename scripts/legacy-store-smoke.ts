@@ -28,6 +28,17 @@ async function archiveExists(): Promise<boolean> {
   }
 }
 
+async function completeNetworkChoice(
+  page: import('playwright').Page,
+): Promise<void> {
+  const overlay = page.locator('.onboarding-overlay');
+  if ((await overlay.count()) === 0) return;
+  const updateCheck = page.locator('.onboarding-choice input');
+  if (await updateCheck.isChecked()) await updateCheck.uncheck();
+  await page.getByRole('button', { name: 'Done' }).click();
+  await overlay.waitFor({ state: 'detached', timeout: 10_000 });
+}
+
 async function launchAndReadTitle(): Promise<string> {
   const app = await electron.launch({
     args: [path.join(root, 'apps/app')],
@@ -40,6 +51,7 @@ async function launchAndReadTitle(): Promise<string> {
   try {
     const page = await app.firstWindow();
     await page.waitForSelector('.library-title', { timeout: 60_000 });
+    await completeNetworkChoice(page);
     return await page.locator('.library-title').innerText();
   } finally {
     await app.close();
@@ -71,6 +83,7 @@ async function launchRescanAndCheckThumb(hash: string): Promise<string> {
   try {
     const page = await app.firstWindow();
     await page.waitForSelector('.library-title', { timeout: 60_000 });
+    await completeNetworkChoice(page);
     const title = await page.locator('.library-title').innerText();
     await page.getByRole('button', { name: 'Re-scan' }).click();
     try {

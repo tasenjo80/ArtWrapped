@@ -1,8 +1,8 @@
 # Next Steps Roadmap
 
-Status: v0.3.0 shipped · v0.4 planned · 2026-12-14
+Status: v0.4.0 shipped · v1.0 next · 2026-12-14
 
-The prototype vertical slice is running and the static demo site is live. v0.2.0, date review, Windows packaging, the v0.3 store, migration, incremental scanning, scan isolation, renderer query layer, settings/profile surface and v0.3 release hardening are complete. Plans: [REAL-LIBRARIES.md](./REAL-LIBRARIES.md), [PHASE-4-RENDERER.md](./PHASE-4-RENDERER.md), [V0.4-PRIVACY-ONBOARDING.md](./V0.4-PRIVACY-ONBOARDING.md). See [PROTOTYPE.md](./PROTOTYPE.md).
+The prototype vertical slice is running and the static demo site is live. v0.2.0, date review, Windows packaging, the v0.3 store, migration, incremental scanning, scan isolation, renderer query layer, settings/profile surface, and the v0.4 onboarding/update/privacy work are complete. Plans: [REAL-LIBRARIES.md](./REAL-LIBRARIES.md), [PHASE-4-RENDERER.md](./PHASE-4-RENDERER.md), [V0.4-PRIVACY-ONBOARDING.md](./V0.4-PRIVACY-ONBOARDING.md). See [PROTOTYPE.md](./PROTOTYPE.md).
 
 This roadmap is about turning that slice into something people can try, trust, download, and customise.
 
@@ -30,7 +30,7 @@ This roadmap is about turning that slice into something people can try, trust, d
 
 ## 2. Guiding sequence
 
-**Immediate next track:** v0.3 release hardening in [REAL-LIBRARIES.md](./REAL-LIBRARIES.md). The 2k/5k scan, SQLite store, renderer query layer and settings surface are built. Remaining work is a benchmark rerun, migration test, docs and packaging. Share cards remain deferred until after v0.3 ships.
+**Immediate next track:** v1.0 polish in [ROADMAP.md](./ROADMAP.md). v0.4.0 shipped onboarding, opt-out update checks and the privacy panel. Analytics stays parked for v1.0, alongside accessibility, share cards, audio and the theme/recipe gallery.
 
 1. **Make it showable** — a static demo site using the real player.
 2. **Make it trustworthy** — users must be able to correct dates before a public beta.
@@ -52,7 +52,7 @@ The order is deliberate: date trust and the demo matter more than SQLite; networ
 | **v0.1 public beta** | Trustworthy & shareable | Date review + overrides + bulk repair, Windows installer/portable, GitHub release, download CTA | **Shipped** |
 | **v0.2 Studio Annual** | Visual refresh | Design system, app/player/site restyle, theme aliases, no new core features | **Shipped** |
 | **v0.3.0 Real libraries + settings** | Speed, scale and control | SQLite index, incremental multi-root scan, utility-process scanner, paginated library, full settings, profile import/export | **Shipped** |
-| **v0.4.0 Onboarding + updates** | Trust and first-run | Four-step wizard, upgrade network sheet, opt-out update checks, privacy panel, network activity | Privacy-choice gates zero requests; one documented update endpoint |
+| **v0.4.0 Onboarding + updates** | Trust and first-run | Four-step wizard, upgrade network sheet, opt-out update checks, privacy panel, network activity | **Shipped** |
 | **v1.0** | The customisable release | Theme/recipe gallery, share cards/MP4, audio, opt-in telemetry, accessibility polish, docs | Stable release quality; platform decision for macOS/Linux |
 | **Post-v1** | Feature brainstorm | Style evolution, streaks, archetypes, etc. | Chosen from beta feedback, not speculation |
 
@@ -161,7 +161,7 @@ v0.1 through v0.3 ship with **no network features**. v0.4.0 adds opt-out update 
 
 **Done when:** a user can export a polished still from the demo/app and post it without editing.
 
-### Phase 6 - Onboarding, privacy, and updates (~6 focused days)
+### Phase 6 - Onboarding, privacy, and updates (complete · 2026-12-14)
 
 **Goal:** first-run confidence and opt-out update checks, done transparently. Full plan: [V0.4-PRIVACY-ONBOARDING.md](./V0.4-PRIVACY-ONBOARDING.md).
 
@@ -172,11 +172,11 @@ v0.1 through v0.3 ship with **no network features**. v0.4.0 adds opt-out update 
   - Startup + 24 h check, manual "Check now", non-blocking notice, link to release.
   - Never downloads/installs silently; opt-out and `offlineMode` stop all requests.
 - In-app Network activity panel listing update requests and response summaries.
-- Tighten CSP, block renderer HTTP(S), add opt-out E2E tests.
-- Update `docs/PRIVACY.md` and the site privacy page to match the update-only build.
-- Analytics is **shelved for v1.0**: opt-in, allowlisted and collector-backed. Backend options are in the plan.
+- Renderer HTTP(S) blocked; production CSP tightened; local-network E2E covers zero requests off and one request on.
+- `docs/PRIVACY.md` and the site privacy page match the update-only build.
+- Analytics is **shelved for v1.0**: opt-in, allowlisted and collector-backed. No telemetry code or endpoint in v0.4.
 
-**Done when:** with updates off or offline mode, the app makes zero requests; with updates on, only the GitHub Releases API is contacted and no telemetry code exists in the build.
+**Gate met:** updates off or offline mode makes zero requests; updates on contacts only the GitHub Releases API; 72 tests, onboarding/network smokes, packaged smoke and legacy migration pass.
 
 ### Phase 7 — v1 polish (3–4 focused days)
 
@@ -261,7 +261,7 @@ v0.1 through v0.3 ship with **no network features**. v0.4.0 adds opt-out update 
 - Legacy migration now builds a v0.2-shaped data dir (config, index, overrides, 1600 px thumbs) and verifies archive, overrides and thumb-to-preview migration.
 - Packaged smoke passes against the 0.3.0 build; version bumped, tagged and released.
 
-**Next:** v0.4 - first-run onboarding, opt-out update checks and anonymous telemetry with a network log.
+**Next:** v1.0 - accessibility, share cards/MP4, audio, theme/recipe gallery, opt-in analytics and docs.
 
 ---
 

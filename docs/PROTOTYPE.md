@@ -1,6 +1,6 @@
 # Prototype Notes
 
-Status: **v0.3.0 Real libraries shipped** (2026-12-14)
+Status: **v0.4.0 Setup and updates shipped** (2026-12-14)
 
 - Demo: https://tasenjo80.github.io/ArtWrapped/
 - App source: https://github.com/tasenjo80/ArtWrapped
@@ -79,7 +79,7 @@ These are known and should be addressed before a public release:
 |---|---|---|
 | **Review list pagination** | 100-row pages with Load more; not virtualized like the library grid | Virtualize if review scrolling janks on 10k libraries |
 | **npm workspaces** instead of pnpm | Environment has no pnpm/corepack | Switch if desired; layout is unchanged |
-| **No telemetry/update clients** | Not needed to validate the show; telemetry defaults to off in the prototype | Implement the opt-out clients and privacy page later; the config gating exists |
+| **No telemetry client** | Analytics is deferred to v1.0 and will be opt-in | Ship the collector and opt-in client when the backend is chosen |
 | **Audio, custom CSS, recipes, extra themes** | Not core to the first look | Build after the v0.3 beta |
 | **Creative-year offset, custom date patterns, timezone overrides** | Settings expose them, but the scanner does not apply every option yet | Implement scanner support after v0.3 |
 
@@ -109,9 +109,8 @@ The renderer never touches the filesystem directly. Images are served through a 
 
 ## Next development step
 
-v0.3.0 is packaged and the demo is live. Follow [ROADMAP.md](./ROADMAP.md):
+v0.4.0 is packaged and the demo is live. Follow [ROADMAP.md](./ROADMAP.md):
 
-- v0.3.0: real libraries (SQLite, incremental multi-root scan, utility-process scanner), paginated renderer, full settings and profile import/export — [REAL-LIBRARIES.md](./REAL-LIBRARIES.md), [PHASE-4-RENDERER.md](./PHASE-4-RENDERER.md).
-- Share cards remain deferred until after release feedback.
-- v0.4: onboarding, opt-out update checks and telemetry.
-- v1.0: accessibility, audio, docs, macOS spike.
+- v0.4.0: four-step onboarding, upgrade network sheet, opt-out GitHub Releases update checks, privacy panel and network activity.
+- Analytics remains parked for v1.0 and will be opt-in.
+- v1.0: accessibility, share cards/MP4, audio, theme/recipe gallery, docs.
