@@ -20,6 +20,7 @@ async function launch() {
       ...process.env,
       ARTWRAPPED_DATA_DIR: dataDir,
       ARTWRAPPED_TEST_FOLDER: fixtureRoot,
+      ARTWRAPPED_TEST_ADD_FOLDER: path.join(fixtureRoot, '2025'),
     },
   });
   const page = await app.firstWindow();
@@ -46,9 +47,12 @@ try {
   await page.getByRole('button', { name: 'Choose folder' }).click();
   await page.waitForSelector('.onboarding-root', { timeout: 60_000 });
   await page.waitForSelector('.scan-overlay', { state: 'detached', timeout: 60_000 });
-  console.log(
-    `ONBOARDING: ${await page.locator('.onboarding-root').first().innerText()}`,
-  );
+  await page.getByRole('button', { name: 'Add another folder' }).click();
+  await page.locator('.onboarding-root').nth(1).waitFor({ timeout: 60_000 });
+  await page.waitForSelector('.scan-overlay', { state: 'detached', timeout: 60_000 });
+  const rootCount = await page.locator('.onboarding-root').count();
+  console.log(`ONBOARDING: ${rootCount} folders`);
+  if (rootCount !== 2) errors.push('Onboarding did not add a second folder.');
 
   await page.getByRole('button', { name: 'Continue', exact: true }).click();
   await page
@@ -90,6 +94,9 @@ try {
   if (savedConfig.theme !== 'gallery-paper') errors.push('Theme was not persisted.');
   if (savedConfig.copy.artistName !== 'Setup Artist') {
     errors.push('Artist name was not persisted.');
+  }
+  if (savedConfig.library.roots.length !== 2) {
+    errors.push('Both onboarding folders were not persisted.');
   }
 
   await app.close();

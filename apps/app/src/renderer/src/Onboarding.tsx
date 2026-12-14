@@ -17,7 +17,9 @@ interface OnboardingProps {
   config: AppConfig;
   snapshot: LibrarySnapshot | null;
   busy: boolean;
+  externalError?: string | null;
   onChooseFolder: () => Promise<void>;
+  onAddFolder: () => Promise<void>;
   onFinish: (
     patch: DeepPartial<AppConfig>,
     choice: NetworkOnboardingChoice,
@@ -29,7 +31,9 @@ export function Onboarding({
   config,
   snapshot,
   busy,
+  externalError,
   onChooseFolder,
+  onAddFolder,
   onFinish,
 }: OnboardingProps): ReactNode {
   const [step, setStep] = useState(mode === 'consent' ? 3 : 0);
@@ -111,6 +115,9 @@ export function Onboarding({
               Read the privacy policy
             </button>
             {error && <div className="onboarding-error">{error}</div>}
+            {!error && externalError && (
+              <div className="onboarding-error">{externalError}</div>
+            )}
           </div>
           <footer className="onboarding-actions">
             <button
@@ -202,9 +209,15 @@ export function Onboarding({
                   type="button"
                   className="ghost-button"
                   disabled={disabled}
-                  onClick={() => void onChooseFolder()}
+                  onClick={() =>
+                    void (config.library.roots.length === 0
+                      ? onChooseFolder()
+                      : onAddFolder())
+                  }
                 >
-                  {config.library.roots.length === 0 ? 'Choose folder' : 'Add another folder'}
+                  {config.library.roots.length === 0
+                    ? 'Choose folder'
+                    : 'Add another folder'}
                 </button>
               </div>
               {snapshot && (
@@ -301,6 +314,9 @@ export function Onboarding({
           )}
 
           {error && <div className="onboarding-error">{error}</div>}
+          {!error && externalError && (
+            <div className="onboarding-error">{externalError}</div>
+          )}
         </div>
 
         <footer className="onboarding-actions">

@@ -277,7 +277,6 @@ Built-ins: **Studio Day** (default), Gallery Paper, Night Studio. Old IDs (`play
 | `updateChannel` | `stable` / `beta` | `stable` | Stable uses the latest release; beta includes prereleases |
 | `telemetry` | bool | `false` | Reserved; analytics is deferred to v1.0 and is not built in v0.4 |
 | `telemetryEndpoint` | URL / `null` | `null` | Reserved for a future opt-in collector |
-| `telemetryInstallId` | UUID | auto | Not created in v0.4; a v1.0 opt-in concern |
 
 - v0.4 offers the update choice in the setup wizard (or a one-time sheet for existing libraries). Nothing is requested before that choice.
 - Analytics is **not built** in v0.4. It is parked for v1.0, where it will be opt-in, allowlisted and collector-backed.

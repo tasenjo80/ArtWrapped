@@ -87,7 +87,8 @@ export function updateEndpoint(
   channel: UpdateChannel,
   base = updateBaseUrl(),
 ): string {
+  const normalized = base.replace(/\/+$/, '');
   return channel === 'beta'
-    ? `${base}/releases?per_page=20`
-    : `${base}/releases/latest`;
+    ? `${normalized}/releases?per_page=20`
+    : `${normalized}/releases/latest`;
 }

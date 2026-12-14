@@ -25,6 +25,8 @@ jobs:
       - run: git diff --exit-code -- docs/schema/config.schema.json
       - run: npm run smoke:onboarding
       - run: npm run smoke:network
+      - run: npm run smoke:legacy
+      - run: npm run smoke
       - run: npm run package
       - run: node scripts/packaged-smoke.mjs
       - name: Write checksums

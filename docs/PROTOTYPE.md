@@ -80,8 +80,8 @@ These are known and should be addressed before a public release:
 | **Review list pagination** | 100-row pages with Load more; not virtualized like the library grid | Virtualize if review scrolling janks on 10k libraries |
 | **npm workspaces** instead of pnpm | Environment has no pnpm/corepack | Switch if desired; layout is unchanged |
 | **No telemetry client** | Analytics is deferred to v1.0 and will be opt-in | Ship the collector and opt-in client when the backend is chosen |
-| **Audio, custom CSS, recipes, extra themes** | Not core to the first look | Build after the v0.3 beta |
-| **Creative-year offset, custom date patterns, timezone overrides** | Settings expose them, but the scanner does not apply every option yet | Implement scanner support after v0.3 |
+| **Audio, custom CSS, recipes, extra themes** | Not core to the first look | Build after v0.4 |
+| **Creative-year offset, custom date patterns, timezone overrides** | Settings expose them, but the scanner does not apply every option yet | Implement scanner support after v0.4 |
 
 ## Architecture as built
 

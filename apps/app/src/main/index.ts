@@ -773,13 +773,21 @@ function registerIpc(): void {
   });
 
   ipcMain.handle('library:add-root', async (): Promise<AppConfig | null> => {
-    const result = await dialog.showOpenDialog({
-      title: 'Add a folder of artwork',
-      defaultPath: config.library.roots[0]?.path,
-      properties: ['openDirectory'],
-    });
-    if (result.canceled || result.filePaths.length === 0) return null;
-    const folder = result.filePaths[0];
+    const testFolder = !app.isPackaged
+      ? process.env.ARTWRAPPED_TEST_ADD_FOLDER
+      : undefined;
+    let folder: string | undefined;
+    if (testFolder) {
+      folder = path.resolve(testFolder);
+    } else {
+      const result = await dialog.showOpenDialog({
+        title: 'Add a folder of artwork',
+        defaultPath: config.library.roots[0]?.path,
+        properties: ['openDirectory'],
+      });
+      if (result.canceled || result.filePaths.length === 0) return null;
+      folder = result.filePaths[0];
+    }
     if (!folder) return null;
     const folderKey = path.resolve(folder).replace(/\\/g, '/');
     const exists = config.library.roots.some((root) => {
@@ -1016,6 +1024,7 @@ function createWindow(): void {
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
+      spellcheck: false,
     },
   });
 
@@ -1044,6 +1053,7 @@ const gotLock = app.requestSingleInstanceLock();
 if (!gotLock) {
   app.quit();
 } else {
+  app.commandLine.appendSwitch('disable-background-networking');
   app.on('second-instance', () => {
     const windows = BrowserWindow.getAllWindows();
     const window = windows[0];

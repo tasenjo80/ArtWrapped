@@ -785,7 +785,9 @@ export default function App(): ReactNode {
           config={config}
           snapshot={snapshot}
           busy={onboardingBusy || scanning}
+          externalError={error}
           onChooseFolder={chooseFolder}
+          onAddFolder={addFolder}
           onFinish={handleOnboardingFinish}
         />
       )}
