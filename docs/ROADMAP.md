@@ -1,8 +1,8 @@
 # Next Steps Roadmap
 
-Status: v0.3.0 shipped · v0.4 next · 2026-12-14
+Status: v0.3.0 shipped · v0.4 planned · 2026-12-14
 
-The prototype vertical slice is running and the static demo site is live. v0.2.0, date review, Windows packaging, the v0.3 store, migration, incremental scanning, scan isolation, renderer query layer, settings/profile surface and v0.3 release hardening are complete. Plans: [REAL-LIBRARIES.md](./REAL-LIBRARIES.md), [PHASE-4-RENDERER.md](./PHASE-4-RENDERER.md). See [PROTOTYPE.md](./PROTOTYPE.md).
+The prototype vertical slice is running and the static demo site is live. v0.2.0, date review, Windows packaging, the v0.3 store, migration, incremental scanning, scan isolation, renderer query layer, settings/profile surface and v0.3 release hardening are complete. Plans: [REAL-LIBRARIES.md](./REAL-LIBRARIES.md), [PHASE-4-RENDERER.md](./PHASE-4-RENDERER.md), [V0.4-PRIVACY-ONBOARDING.md](./V0.4-PRIVACY-ONBOARDING.md). See [PROTOTYPE.md](./PROTOTYPE.md).
 
 This roadmap is about turning that slice into something people can try, trust, download, and customise.
 
@@ -161,9 +161,9 @@ v0.1 through v0.3 ship with **no network features**. That is compatible with the
 
 **Done when:** a user can export a polished still from the demo/app and post it without editing.
 
-### Phase 6 — Onboarding, privacy, and network (2–3 focused days)
+### Phase 6 - Onboarding, privacy, and network (~9 focused days)
 
-**Goal:** first-run confidence and the only two allowed network features, done transparently.
+**Goal:** first-run confidence and the only two allowed network features, done transparently. Full plan: [V0.4-PRIVACY-ONBOARDING.md](./V0.4-PRIVACY-ONBOARDING.md).
 
 - First-run wizard: folder(s), sketchbook-photo answer, theme, artist name, and the two network toggles.
 - Update checker:
