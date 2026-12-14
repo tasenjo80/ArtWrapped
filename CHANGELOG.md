@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Fix the setup wizard's “Add another folder” action to append a root instead of replacing the current library; folder and scan failures now appear inside setup.
+- Disable Electron spellcheck and background networking so the only app-level request remains the documented update check.
+- Run the legacy migration and full app smoke tests in CI and the release workflow.
+- Remove a nonexistent `telemetryInstallId` from the customization docs.
+
 ## 0.4.0 — 2026-12-14
 
 Onboarding, privacy and opt-out update checks.
