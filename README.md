@@ -2,13 +2,13 @@
 
 A local-first "Spotify Wrapped" for artists. Point it at a folder of drawings, and it reads the dates already inside your files to play a cinematic year-in-review — your art in chronological order, with chapters, stats, and a first-vs-last finale.
 
-**Status:** Windows beta **v0.4.0**. Folder scan → metadata dating → generated show → player, with date review, overrides, the Studio Annual visual system, a SQLite-backed library, paginated browsing, full settings, profile import/export, a four-step setup and opt-out update checks.
+**Status:** Windows beta **v0.4.1**. Folder scan → metadata dating → generated show → player, with date review, overrides, the Studio Annual visual system, a SQLite-backed library, paginated browsing, full settings, profile import/export, a four-step setup and opt-out update checks.
 
 **Repo:** [github.com/tasenjo80/ArtWrapped](https://github.com/tasenjo80/ArtWrapped) · **Demo:** [tasenjo80.github.io/ArtWrapped](https://tasenjo80.github.io/ArtWrapped/) · **Download:** [latest Windows release](https://github.com/tasenjo80/ArtWrapped/releases/latest) · **License:** MIT
 
 ## Download
 
-Windows **v0.4.0** is an unsigned beta: installer and portable EXE are on the [latest release](https://github.com/tasenjo80/ArtWrapped/releases/latest). Windows SmartScreen will warn; choose **More info → Run anyway** if you trust the source. No account and no usage data. The only optional network call checks GitHub Releases after you choose; with updates off or offline mode the app makes no requests. Existing v0.2/v0.3 libraries and date overrides migrate automatically.
+Windows **v0.4.1** is an unsigned beta: installer and portable EXE are on the [latest release](https://github.com/tasenjo80/ArtWrapped/releases/latest). Windows SmartScreen will warn; choose **More info → Run anyway** if you trust the source. No account and no usage data. The only optional network call checks GitHub Releases after you choose; with updates off or offline mode the app makes no requests. Existing v0.2/v0.3 libraries and date overrides migrate automatically.
 
 ## Run it
 

@@ -695,13 +695,13 @@ export default function App(): ReactNode {
         <section className="download-section" id="download">
           <div className="download-card">
             <div>
-              <div className="site-meta">Windows, v0.4.0</div>
-              <h2>ArtWrapped 0.4 is here.</h2>
+              <div className="site-meta">Windows, v0.4.1</div>
+              <h2>ArtWrapped 0.4.1 is here.</h2>
               <p>
-                A four-step setup, a clearer privacy choice and opt-out update checks
-                against GitHub Releases. Your library still stays local, fully usable
-                offline, with no usage data collected in this release. Unsigned Windows
-                installer and portable EXE; expect a SmartScreen warning.
+                The setup and privacy patch for 0.4: add multiple folders during
+                onboarding, clearer setup errors and no Electron background
+                networking. Your library stays local and fully usable offline, with
+                no usage data collected in this release.
               </p>
             </div>
             <div className="download-actions">

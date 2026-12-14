@@ -1,8 +1,8 @@
 # Next Steps Roadmap
 
-Status: v0.4.0 shipped · v1.0 next · 2026-12-14
+Status: v0.4.1 shipped · v1.0 next · 2026-12-14
 
-The prototype vertical slice is running and the static demo site is live. v0.2.0, date review, Windows packaging, the v0.3 store, migration, incremental scanning, scan isolation, renderer query layer, settings/profile surface, and the v0.4 onboarding/update/privacy work are complete. Plans: [REAL-LIBRARIES.md](./REAL-LIBRARIES.md), [PHASE-4-RENDERER.md](./PHASE-4-RENDERER.md), [V0.4-PRIVACY-ONBOARDING.md](./V0.4-PRIVACY-ONBOARDING.md). See [PROTOTYPE.md](./PROTOTYPE.md).
+The prototype vertical slice is running and the static demo site is live. v0.2.0, date review, Windows packaging, the v0.3 store, migration, incremental scanning, scan isolation, renderer query layer, settings/profile surface, and the v0.4 onboarding/update/privacy work are complete, with the v0.4.1 setup/network patch. Plans: [REAL-LIBRARIES.md](./REAL-LIBRARIES.md), [PHASE-4-RENDERER.md](./PHASE-4-RENDERER.md), [V0.4-PRIVACY-ONBOARDING.md](./V0.4-PRIVACY-ONBOARDING.md). See [PROTOTYPE.md](./PROTOTYPE.md).
 
 This roadmap is about turning that slice into something people can try, trust, download, and customise.
 
@@ -30,7 +30,7 @@ This roadmap is about turning that slice into something people can try, trust, d
 
 ## 2. Guiding sequence
 
-**Immediate next track:** v1.0 polish in [ROADMAP.md](./ROADMAP.md). v0.4.0 shipped onboarding, opt-out update checks and the privacy panel. Analytics stays parked for v1.0, alongside accessibility, share cards, audio and the theme/recipe gallery.
+**Immediate next track:** v1.0 polish in [ROADMAP.md](./ROADMAP.md). v0.4.1 shipped the onboarding, opt-out update checks, privacy panel, multi-folder setup fix and network hardening. Analytics stays parked for v1.0, alongside accessibility, share cards, audio and the theme/recipe gallery.
 
 1. **Make it showable** — a static demo site using the real player.
 2. **Make it trustworthy** — users must be able to correct dates before a public beta.
@@ -52,11 +52,11 @@ The order is deliberate: date trust and the demo matter more than SQLite; networ
 | **v0.1 public beta** | Trustworthy & shareable | Date review + overrides + bulk repair, Windows installer/portable, GitHub release, download CTA | **Shipped** |
 | **v0.2 Studio Annual** | Visual refresh | Design system, app/player/site restyle, theme aliases, no new core features | **Shipped** |
 | **v0.3.0 Real libraries + settings** | Speed, scale and control | SQLite index, incremental multi-root scan, utility-process scanner, paginated library, full settings, profile import/export | **Shipped** |
-| **v0.4.0 Onboarding + updates** | Trust and first-run | Four-step wizard, upgrade network sheet, opt-out update checks, privacy panel, network activity | **Shipped** |
+| **v0.4.0 + 0.4.1 Onboarding + updates** | Trust and first-run | Four-step wizard, upgrade network sheet, opt-out update checks, privacy panel, network activity, setup multi-folder fix | **Shipped** |
 | **v1.0** | The customisable release | Theme/recipe gallery, share cards/MP4, audio, opt-in telemetry, accessibility polish, docs | Stable release quality; platform decision for macOS/Linux |
 | **Post-v1** | Feature brainstorm | Style evolution, streaks, archetypes, etc. | Chosen from beta feedback, not speculation |
 
-v0.1 through v0.3 ship with **no network features**. v0.4.0 adds opt-out update checks only after a privacy choice; analytics is shelved for v1.0 and will be opt-in. The privacy page will say exactly that.
+v0.1 through v0.3 ship with **no network features**. v0.4 adds opt-out update checks only after a privacy choice; analytics is shelved for v1.0 and will be opt-in. The privacy page will say exactly that.
 
 ---
 
@@ -281,7 +281,7 @@ v0.1 through v0.3 ship with **no network features**. v0.4.0 adds opt-out update 
 
 ### Still open
 
-1. **Beta network posture:** v0.1–v0.3 are offline-only. v0.4.0 adds opt-out update checks after a privacy choice; analytics is shelved for v1.0 and will be opt-in.
+1. **Beta network posture:** v0.1–v0.3 are offline-only. v0.4 adds opt-out update checks after a privacy choice; analytics is shelved for v1.0 and will be opt-in.
 2. **Beta testers:** identify 3–5 artists with real, messy folders.
 3. **Telemetry backend:** choose Cloudflare D1 or R2 before v1.0; options are in the v0.4 plan.
 4. **Custom domain:** available through Cloudflare; not needed for v0.4 updates. Confirm only if the site or future telemetry should move to it.

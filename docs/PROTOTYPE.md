@@ -1,6 +1,6 @@
 # Prototype Notes
 
-Status: **v0.4.0 Setup and updates shipped** (2026-12-14)
+Status: **v0.4.1 Setup and updates shipped** (2026-12-14)
 
 - Demo: https://tasenjo80.github.io/ArtWrapped/
 - App source: https://github.com/tasenjo80/ArtWrapped
@@ -109,8 +109,8 @@ The renderer never touches the filesystem directly. Images are served through a 
 
 ## Next development step
 
-v0.4.0 is packaged and the demo is live. Follow [ROADMAP.md](./ROADMAP.md):
+v0.4.1 is packaged and the demo is live. Follow [ROADMAP.md](./ROADMAP.md):
 
-- v0.4.0: four-step onboarding, upgrade network sheet, opt-out GitHub Releases update checks, privacy panel and network activity.
+- v0.4.1: four-step onboarding, upgrade network sheet, opt-out GitHub Releases update checks, privacy panel, network activity and the setup multi-folder patch.
 - Analytics remains parked for v1.0 and will be opt-in.
 - v1.0: accessibility, share cards/MP4, audio, theme/recipe gallery, docs.

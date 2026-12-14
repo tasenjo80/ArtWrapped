@@ -48,19 +48,17 @@ jobs:
           draft: false
           prerelease: false
           body: |
-            ArtWrapped 0.4.0 — Setup, privacy and updates.
+            ArtWrapped 0.4.1 — Setup and network hardening.
 
-            A considered first-run setup and one transparent network feature.
+            A small patch release for the v0.4 setup and privacy work.
 
-            - Four-step setup: welcome, library folder, sketchbook/theme/artist name and a privacy choice.
-            - Existing libraries get a one-time network-choice sheet; nothing is requested before you finish it.
-            - Opt-out update checks against GitHub Releases, at most once a day, with a manual “Check now” and stable/beta channels.
-            - Update notices link to the release page. Nothing is ever downloaded or installed silently.
-            - Settings → Privacy includes offline mode and a local log of the last 50 network requests.
-            - No usage data or install ID is collected in this release; anonymous analytics is deferred to v1.0.
-            - Renderer HTTP(S) traffic is blocked and the production CSP is tightened.
+            - Fix the setup wizard's “Add another folder” action so it appends a library root instead of replacing the current one.
+            - Show folder and scan errors inside the setup modal.
+            - Disable Electron spellcheck and background networking; the only app-level request remains the documented GitHub update check.
+            - Remove a nonexistent telemetry key from the customization docs.
+            - Add legacy migration and full app smoke tests to CI and the release workflow.
 
             - Unsigned build: Windows SmartScreen will warn. Choose "More info" → "Run anyway" if you trust the source.
-            - Installer: `ArtWrapped-0.4.0-Setup.exe`
-            - Portable: `ArtWrapped-0.4.0-Portable.exe`
+            - Installer: `ArtWrapped-0.4.1-Setup.exe`
+            - Portable: `ArtWrapped-0.4.1-Portable.exe`
             - SHA-256 checksums: `SHA256SUMS.txt`

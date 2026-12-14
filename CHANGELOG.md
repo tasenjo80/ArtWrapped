@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.4.1 — 2026-12-14
+
+Patch release for setup and network hardening.
 
 - Fix the setup wizard's “Add another folder” action to append a root instead of replacing the current library; folder and scan failures now appear inside setup.
 - Disable Electron spellcheck and background networking so the only app-level request remains the documented update check.

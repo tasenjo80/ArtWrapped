@@ -4,10 +4,10 @@ ArtWrapped is local-first. Your artwork, metadata, library structure, generated 
 
 There are exactly **two** network features:
 
-1. **Update checks** — shipping in v0.4.0.
+1. **Update checks** — shipping in v0.4.
 2. **Anonymous telemetry** — deferred to v1.0 and opt-in.
 
-Update checks are offered during the v0.4.0 setup wizard and can be disabled there or later in Settings → Privacy. Nothing is sent before that choice is completed. Anonymous telemetry is not built into v0.4; when it ships in v1.0 it will be off by default, explicitly opt-in and independently switchable.
+Update checks are offered during the v0.4 setup wizard and can be disabled there or later in Settings → Privacy. Nothing is sent before that choice is completed. Anonymous telemetry is not built into v0.4; when it ships in v1.0 it will be off by default, explicitly opt-in and independently switchable.
 
 **Current default:** update checks are preselected but gated by the setup choice; telemetry is **off** (`network.telemetry: false`) and has no client in v0.4.
 
@@ -28,7 +28,7 @@ Telemetry never includes artwork data or anything that could reconstruct your li
 
 ## 2. First-run choice
 
-The v0.4.0 setup wizard shows:
+The v0.4 setup wizard shows:
 
 - **Check for updates** — notify me when a new version is available. Preselected, but no request is made until the step is finished.
 
@@ -139,7 +139,7 @@ A random UUID generated only after the user opts in, stored locally. It is **not
 
 ## 6. Verifying these claims
 
-- Inspect Settings → Privacy → **Network activity**: every endpoint and the last payload sent. In v0.4.0 this shows update checks; it will include telemetry when the opt-in client ships.
+- Inspect Settings → Privacy → **Network activity**: every endpoint and the last payload sent. In v0.4 this shows update checks; it will include telemetry when the opt-in client ships.
 - Read the telemetry client and collector code in the public repository.
 - Run the app with networking disabled — every feature still works.
 - Use a proxy or firewall and confirm only the two documented endpoints are contacted.
