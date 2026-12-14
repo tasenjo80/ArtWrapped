@@ -52,11 +52,12 @@ The order is deliberate: date trust and the demo matter more than SQLite; networ
 | **v0.1 public beta** | Trustworthy & shareable | Date review + overrides + bulk repair, Windows installer/portable, GitHub release, download CTA | **Shipped** |
 | **v0.2 Studio Annual** | Visual refresh | Design system, app/player/site restyle, theme aliases, no new core features | **Shipped** |
 | **v0.3.0 Real libraries + settings** | Speed, scale and control | SQLite index, incremental multi-root scan, utility-process scanner, paginated library, full settings, profile import/export | **Shipped** |
-| **v0.4** | Privacy & onboarding | First-run wizard, update checks, anonymous telemetry, network log | Opt-out E2E proves zero requests; privacy page matches reality |
+| **v0.4.0 Onboarding + updates** | Trust and first-run | Four-step wizard, upgrade network sheet, opt-out update checks, privacy panel, network activity | Privacy-choice gates zero requests; one documented update endpoint |
+| **v0.4.1 Telemetry (deferred)** | Optional usage data | Opt-in client, allowlisted events, collector backend | Explicit opt-in; payload matches documented schema |
 | **v1.0** | The customisable release | Theme/recipe gallery, share cards/MP4, audio, accessibility polish, docs | Stable release quality; platform decision for macOS/Linux |
 | **Post-v1** | Feature brainstorm | Style evolution, streaks, archetypes, etc. | Chosen from beta feedback, not speculation |
 
-v0.1 through v0.3 ship with **no network features**. That is compatible with the local-first policy and gives us time to build the update/telemetry clients carefully in v0.4. The privacy page will say so.
+v0.1 through v0.3 ship with **no network features**. v0.4.0 adds opt-out update checks only after a privacy choice; telemetry is deferred to v0.4.1 and will be opt-in. The privacy page will say exactly that.
 
 ---
 
@@ -161,25 +162,22 @@ v0.1 through v0.3 ship with **no network features**. That is compatible with the
 
 **Done when:** a user can export a polished still from the demo/app and post it without editing.
 
-### Phase 6 - Onboarding, privacy, and network (~9 focused days)
+### Phase 6 - Onboarding, privacy, and updates (~6 focused days)
 
-**Goal:** first-run confidence and the only two allowed network features, done transparently. Full plan: [V0.4-PRIVACY-ONBOARDING.md](./V0.4-PRIVACY-ONBOARDING.md).
+**Goal:** first-run confidence and opt-out update checks, done transparently. Full plan: [V0.4-PRIVACY-ONBOARDING.md](./V0.4-PRIVACY-ONBOARDING.md).
 
-- First-run wizard: folder(s), sketchbook-photo answer, theme, artist name, and the two network toggles.
+- Four-step wizard: welcome, folder(s), sketchbook/theme/artist name, updates & privacy.
+- v0.3 upgrade gets a one-time network-choice sheet; no request before the choice.
 - Update checker:
-  - Static `latest.json` on the site.
+  - Static `latest.json` on the site or custom domain.
   - Startup + 24 h check, manual "Check now", non-blocking notice, link to release.
-  - Never downloads/installs silently; independent opt-out.
-- Telemetry:
-  - Anonymous install ID, app version, OS/arch/locale, coarse events, bucketed library size, error codes.
-  - No paths, filenames, images, EXIF, user text, or precise timings.
-  - Batched queue; opt-out stops and deletes the queue; "Clear telemetry data" rotates the ID.
-  - Collector: choose a small serverless endpoint (Cloudflare Worker recommended) with documented schema and ≤ 90-day raw retention.
-- In-app Network activity panel listing endpoints and last payload.
-- Tighten CSP (remove `unsafe-inline` where possible), allowlist endpoints in CI, add opt-out E2E tests.
-- Update `docs/PRIVACY.md` and the site privacy page to match the implementation exactly.
+  - Never downloads/installs silently; opt-out and `offlineMode` stop all requests.
+- In-app Network activity panel listing update requests and response summaries.
+- Tighten CSP, block renderer HTTP(S), add opt-out E2E tests.
+- Update `docs/PRIVACY.md` and the site privacy page to match the update-only build.
+- Telemetry is **deferred to v0.4.1**: opt-in, allowlisted and collector-backed. Backend options are in the plan.
 
-**Done when:** with both toggles off, the app makes zero requests; with them on, only the documented endpoints are contacted.
+**Done when:** with updates off or offline mode, the app makes zero requests; with updates on, only `latest.json` is contacted and no telemetry code exists in the build.
 
 ### Phase 7 — v1 polish (3–4 focused days)
 
@@ -284,10 +282,10 @@ v0.1 through v0.3 ship with **no network features**. That is compatible with the
 
 ### Still open
 
-1. **Beta network posture:** confirm v0.1/v0.2 are offline-only, with update/telemetry in v0.4 (recommended).
+1. **Beta network posture:** v0.1–v0.3 are offline-only. v0.4.0 adds opt-out update checks after a privacy choice; telemetry is deferred to v0.4.1 and will be opt-in.
 2. **Beta testers:** identify 3–5 artists with real, messy folders.
-3. **Telemetry backend:** serverless collector vs self-hosted (needed by Phase 6, not now).
-4. **Custom domain:** decide before public launch, if wanted.
+3. **Telemetry backend:** choose Cloudflare D1 or R2 before v0.4.1; options are in the v0.4 plan.
+4. **Custom domain:** the user has a Cloudflare-managed domain; confirm the hostname and whether the static site moves to it now.
 5. **macOS timing:** pull a Mac packaging spike forward after the Windows beta? Artists are heavily represented on Mac; iPad is a separate decision.
 
 ---
